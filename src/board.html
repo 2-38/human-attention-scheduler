@@ -1,0 +1,1104 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>確認リスト</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #1c2d30;
+        --sub: #506464;
+        --muted: #637371;
+        --paper: #fff;
+        --bg: #f4f6f4;
+        --rule: #dce3df;
+        --soft: #edf2ef;
+        --brand: #086651;
+        --jade: #007254;
+        --pale: #e5f4ec;
+        --gold: #8c4c10;
+        --gold-bg: #fbf2e3;
+        --red: #a33324;
+        --fill: #11765c;
+        --focus: #197bcd;
+        --radius: 16px;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI",
+          "Noto Sans CJK JP", sans-serif;
+        font-size: 15px;
+        font-synthesis: none;
+        background: var(--bg);
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+        line-height: 1.65;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body,
+      h1,
+      h2,
+      h3,
+      p,
+      dl,
+      dd,
+      ol,
+      ul {
+        margin: 0;
+      }
+      body {
+        padding: 0 30px 30px;
+      }
+      header,
+      main,
+      footer {
+        max-width: 1200px;
+        margin: auto;
+      }
+      header,
+      .inline,
+      .bar,
+      .top,
+      .group,
+      .brand,
+      .chip,
+      .controls,
+      .tools,
+      .flags,
+      .stats,
+      .smallLine,
+      .spread,
+      .inlineField,
+      .meter,
+      .meterItem,
+      .timeLine,
+      .right {
+        display: flex;
+        align-items: center;
+      }
+      header {
+        min-height: 75px;
+        justify-content: space-between;
+        gap: 14px;
+      }
+      .brand {
+        gap: 11px;
+        flex-shrink: 0;
+      }
+      h1 {
+        font-size: 19px;
+        font-weight: 710;
+        letter-spacing: 0.025em;
+      }
+      h2 {
+        font-size: 14px;
+        font-weight: 650;
+      }
+      h3 {
+        font-size: 14px;
+      }
+      .bar,
+      .spread,
+      .top {
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .top {
+        padding-bottom: 18px;
+        flex-wrap: wrap;
+      }
+      .big {
+        font-size: 27px;
+        font-weight: 690;
+        line-height: 1.45;
+        letter-spacing: -0.02em;
+      }
+      .num {
+        font-family:
+          ui-rounded,
+          -apple-system,
+          system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+      }
+      .inline,
+      .group,
+      .tools,
+      .timeLine,
+      .right,
+      .inlineField {
+        gap: 8px;
+      }
+      .group,
+      .tools,
+      .controls,
+      .stats,
+      .flags,
+      .inlineField,
+      .timeLine,
+      .right {
+        flex-wrap: wrap;
+      }
+      .right {
+        justify-content: flex-end;
+      }
+      .tools {
+        justify-content: flex-end;
+        gap: 10px;
+      }
+      .controls {
+        gap: 14px;
+      }
+      .stats {
+        gap: 6px 18px;
+        margin-top: 11px;
+      }
+      .flags {
+        gap: 6px;
+      }
+      .chip {
+        color: var(--sub);
+        background: var(--soft);
+        border-radius: 5px;
+        padding: 3px 8px;
+        font-size: 12px;
+        font-weight: 590;
+        line-height: 1.5;
+        width: max-content;
+        max-width: 100%;
+      }
+      .green {
+        color: var(--brand);
+        background: var(--pale);
+      }
+      .attend {
+        color: var(--gold);
+        background: var(--gold-bg);
+      }
+      .hot {
+        color: var(--red);
+        font-weight: 650;
+      }
+      .weak {
+        color: var(--muted);
+        font-weight: 490;
+      }
+      .sub,
+      small,
+      .tiny,
+      .smallLine,
+      .stats,
+      footer {
+        color: var(--sub);
+        font-size: 13px;
+      }
+      .tiny {
+        font-size: 12px;
+      }
+      .smallLine {
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .numest {
+        color: var(--brand);
+        font-weight: 650;
+      }
+      .statNum {
+        color: var(--ink);
+        font-weight: 650;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+        line-height: 1.55;
+        accent-color: var(--brand);
+        letter-spacing: inherit;
+      }
+      button,
+      .btn,
+      select {
+        border: 1px solid var(--rule);
+        background: var(--paper);
+        border-radius: 9px;
+        font-size: 13px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 36px;
+        padding: 6px 12px;
+        font-weight: 550;
+        cursor: pointer;
+        gap: 6px;
+      }
+      button:hover,
+      .btn:hover,
+      select:hover {
+        border-color: var(--sub);
+        background: var(--soft);
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      button.plain {
+        border: 0;
+        background: transparent;
+        color: var(--brand);
+        padding: 6px;
+      }
+      button.plain:hover {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      button.primary {
+        color: white;
+        background: var(--brand);
+        border-color: var(--brand);
+        font-weight: 620;
+        padding: 9px 17px;
+      }
+      button.primary:hover {
+        filter: brightness(1.15);
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      summary:focus-visible,
+      .btn:focus-within {
+        outline: 3px solid var(--focus);
+        outline-offset: 2px;
+      }
+      input[type="number"] {
+        background: var(--paper);
+        border: 1px solid var(--rule);
+        padding: 6px 7px;
+        width: 68px;
+        font-size: 14px;
+        font-weight: 550;
+        text-align: right;
+        border-radius: 8px;
+      }
+      input[type="number"]:invalid {
+        outline: 2px solid var(--red);
+      }
+      input[type="checkbox"] {
+        width: 17px;
+        height: 17px;
+        margin: 0;
+      }
+      input::placeholder {
+        color: var(--muted);
+        opacity: 1;
+      }
+      svg {
+        display: block;
+        flex-shrink: 0;
+      }
+      #duration {
+        width: 74px;
+      }
+      #presets {
+        border-radius: 10px;
+        background: var(--soft);
+        display: inline-flex;
+        padding: 3px;
+      }
+      #presets button {
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        min-width: 58px;
+        padding: 5px 11px;
+        min-height: 31px;
+        color: var(--sub);
+        font-size: 14px;
+      }
+      #presets button[aria-pressed="true"] {
+        background: var(--paper);
+        box-shadow: 0 1px 5px #1426211a;
+        color: var(--brand);
+        font-weight: 700;
+      }
+      #presets button:hover {
+        color: var(--brand);
+      }
+      .box {
+        background: var(--paper);
+        border: 1px solid var(--rule);
+        border-radius: var(--radius);
+      }
+      #overview {
+        padding: 20px 24px 16px;
+      }
+      #meter {
+        display: flex;
+        width: 100%;
+        border-radius: 5px;
+        overflow: hidden;
+        height: 9px;
+        background: var(--soft);
+        gap: 0;
+      }
+      #meter > span {
+        height: 100%;
+        background: var(--fill);
+        flex-shrink: 0;
+        box-shadow: inset -1.5px 0 var(--paper);
+      }
+      #meter > span.alt {
+        background: #49a38a;
+      }
+      #meter > span.gap {
+        background: repeating-linear-gradient(
+          -52deg,
+          #aac3bc,
+          #aac3bc 2px,
+          transparent 2px,
+          transparent 4px
+        );
+      }
+      #work {
+        display: grid;
+        grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.26fr);
+        gap: 19px;
+        margin-top: 18px;
+        align-items: start;
+      }
+      #work > * {
+        min-width: 0;
+      }
+      #list {
+        padding: 0 1px 12px;
+      }
+      #list h2 {
+        padding: 8px 4px 9px;
+      }
+      #list section + section {
+        margin-top: 14px;
+      }
+      .listBtn {
+        appearance: none;
+        border: 1px solid var(--rule);
+        text-align: left;
+        width: 100%;
+        justify-content: flex-start;
+        background: var(--paper);
+        margin-bottom: 7px;
+        border-radius: 12px;
+        padding: 14px;
+        gap: 12px;
+        align-items: flex-start;
+      }
+      .listBtn[aria-current="true"] {
+        background: var(--pale);
+        border-color: var(--fill);
+        box-shadow: 0 0 0 0.5px var(--fill);
+      }
+      .index {
+        font-size: 13px;
+        flex: 0 0 25px;
+        height: 25px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: var(--soft);
+        color: var(--sub);
+        font-weight: 600;
+      }
+      .listBtn[aria-current="true"] .index {
+        background: var(--brand);
+        color: white;
+      }
+      .rowBody {
+        flex: 1;
+        min-width: 0;
+      }
+      .rowTitle {
+        display: -webkit-box;
+        line-height: 1.65;
+        font-size: 15px;
+        font-weight: 650;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+      }
+      .subtitle {
+        display: block;
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 1.55;
+        color: var(--sub);
+        margin-top: 4px;
+      }
+      .late {
+        color: var(--gold);
+      }
+      .dur {
+        font-size: 13px;
+        flex-shrink: 0;
+        line-height: 25px;
+        font-weight: 620;
+        white-space: nowrap;
+      }
+      em {
+        font-style: normal;
+        font-weight: 600;
+      }
+      #focus {
+        padding: 24px 26px 21px;
+        position: relative;
+      }
+      #focus h2 {
+        font-size: 22px;
+        line-height: 1.55;
+        margin: 9px 0 3px;
+        letter-spacing: -0.01em;
+        scroll-margin-top: 8px;
+      }
+      #focus .how {
+        font-size: 13px;
+        line-height: 1.75;
+        color: var(--sub);
+        margin-top: 9px;
+      }
+      .promptBox {
+        margin: 18px 0 16px;
+      }
+      .promptBox + .promptBox {
+        padding-top: 14px;
+        border-top: 1px solid var(--rule);
+      }
+      .prompt {
+        font-size: 16px;
+        font-weight: 560;
+        line-height: 1.8;
+        white-space: pre-line;
+      }
+      .choices {
+        padding: 0;
+        list-style: none;
+        margin-top: 9px;
+        counter-reset: options;
+      }
+      .choices li {
+        font-size: 14px;
+        display: flex;
+        gap: 10px;
+        margin-top: 5px;
+        align-items: baseline;
+      }
+      .choices li:before {
+        counter-increment: options;
+        content: counter(options);
+        font-size: 12px;
+        color: var(--muted);
+        flex: none;
+        width: 21px;
+        background: var(--soft);
+        border-radius: 5px;
+        text-align: center;
+      }
+      #focus .note {
+        font-size: 13px;
+        margin-top: 7px;
+        color: var(--gold);
+      }
+      .timing {
+        margin: 18px 0 8px;
+        border-top: 1px solid var(--rule);
+        padding-top: 14px;
+      }
+      details {
+        font-size: 13px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 620;
+        padding: 11px 0;
+      }
+      summary:hover {
+        color: var(--brand);
+      }
+      details.more {
+        border-top: 1px solid var(--rule);
+        margin-top: 4px;
+      }
+      details.more[open] {
+        padding-bottom: 13px;
+      }
+      details .body,
+      .hint {
+        font-size: 13px;
+        color: var(--sub);
+        line-height: 1.8;
+      }
+      .detailsText {
+        white-space: pre-wrap;
+        font-size: 14px;
+        line-height: 1.8;
+        padding: 5px 0 9px;
+      }
+      .inlineField {
+        font-size: 13px;
+      }
+      .fieldrow {
+        display: flex;
+        gap: 12px 16px;
+        flex-wrap: wrap;
+        margin: 12px 0;
+      }
+      .howRow {
+        margin: 10px 0;
+        display: grid;
+        grid-template-columns: 110px 1fr;
+        gap: 12px;
+      }
+      .howRow dt {
+        color: var(--sub);
+      }
+      .howRow dd {
+        font-size: 13px;
+      }
+      .reason {
+        color: var(--brand);
+        font-weight: 560;
+      }
+      .hint {
+        margin: 10px 2px;
+      }
+      #prefs {
+        margin-top: 12px;
+      }
+      #prefs summary {
+        padding: 7px 5px;
+        font-weight: 560;
+        color: var(--sub);
+      }
+      #prefs .body {
+        padding: 8px 9px 1px;
+      }
+      #about {
+        padding: 14px 21px;
+        margin-bottom: 14px;
+      }
+      #coverage {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .source {
+        padding: 11px;
+        border-radius: 10px;
+        background: var(--bg);
+        font-size: 13px;
+      }
+      .source p {
+        margin: 4px 0 0;
+        font-size: 12px;
+        color: var(--sub);
+      }
+      #notice,
+      #message,
+      #pending {
+        font-size: 13px;
+        border-radius: 10px;
+        padding: 10px 16px;
+        margin: 10px 0;
+      }
+      #message {
+        background: var(--pale);
+        color: var(--brand);
+      }
+      #message.fail {
+        background: var(--gold-bg);
+        color: var(--gold);
+      }
+      #notice {
+        background: var(--gold-bg);
+        color: var(--gold);
+      }
+      #pending {
+        padding: 20px;
+        background: var(--paper);
+        color: var(--sub);
+      }
+      #clockbox {
+        position: sticky;
+        bottom: 14px;
+        z-index: 3;
+        box-shadow: 0 14px 32px #17282422;
+        padding: 12px 16px;
+        margin: 14px 0 8px;
+      }
+      #clockbox .inline {
+        flex-wrap: wrap;
+        min-width: 0;
+      }
+      #actualRow {
+        margin-top: 8px;
+        gap: 8px;
+        line-height: 1.5;
+      }
+      #sampleName {
+        max-width: min(430px, 70vw);
+        font-size: 13px;
+        overflow-wrap: anywhere;
+      }
+      .top > *,
+      .tools,
+      .controls {
+        min-width: 0;
+      }
+      #measurement {
+        margin-top: 6px;
+      }
+      #timer {
+        font-size: 20px;
+        min-width: 70px;
+        font-weight: 650;
+      }
+      small {
+        font-size: 12px;
+      }
+      footer {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 17px 3px 0;
+        font-size: 12px;
+      }
+      .empty {
+        text-align: left;
+        padding: 30px 2px;
+        line-height: 1.85;
+      }
+      .empty p {
+        font-size: 14px;
+        color: var(--sub);
+        margin-top: 8px;
+      }
+      #back {
+        display: none;
+      }
+      label.btn {
+        position: relative;
+        overflow: hidden;
+      }
+      .hiddenFile {
+        position: absolute;
+        inset: 0 auto auto 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        opacity: 0;
+        width: 1px;
+        height: 1px;
+        pointer-events: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      :is(div, p, li, dd, span, button, h2, strong) {
+        overflow-wrap: anywhere;
+        unicode-bidi: plaintext;
+      }
+      @media (min-width: 981px) {
+        #list {
+          max-height: calc(100vh - 251px);
+          min-height: 360px;
+          overflow-y: auto;
+          overscroll-behavior: contain;
+          padding-right: 7px;
+          position: sticky;
+          top: 14px;
+          scrollbar-width: thin;
+        }
+      }
+      @media (max-width: 980px) {
+        body {
+          padding: 0 18px 22px;
+        }
+        #work {
+          gap: 12px;
+          grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.2fr);
+        }
+        #focus {
+          padding: 18px;
+        }
+        #overview {
+          padding: 17px;
+        }
+        #focus h2 {
+          font-size: 20px;
+        }
+        .listBtn {
+          padding: 11px;
+          gap: 8px;
+        }
+        .tools {
+          gap: 5px;
+        }
+        .rowTitle {
+          font-size: 14px;
+        }
+        .dur {
+          font-size: 12px;
+        }
+      }
+      @media (max-width: 760px) {
+        body {
+          padding: 0 14px 16px;
+        }
+        header {
+          flex-wrap: wrap;
+          gap: 8px;
+          padding: 16px 0 12px;
+          min-height: 64px;
+        }
+        h1 {
+          font-size: 18px;
+        }
+        .brand {
+          gap: 9px;
+        }
+        .tools {
+          justify-content: flex-start;
+          gap: 9px 7px;
+        }
+        .tools .btn,
+        .tools button {
+          font-size: 12px;
+          min-height: 34px;
+          padding: 5px 9px;
+        }
+        #work {
+          grid-template-columns: 1fr;
+          gap: 4px;
+          margin-top: 11px;
+        }
+        #list {
+          padding-bottom: 6px;
+        }
+        #focus {
+          scroll-margin-top: 10px;
+          padding: 16px;
+        }
+        #back {
+          display: inline-flex;
+        }
+        #overview {
+          padding: 14px;
+        }
+        .top {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 11px;
+          padding-bottom: 14px;
+        }
+        .stats {
+          gap: 5px 13px;
+          margin-top: 9px;
+          font-size: 12px;
+        }
+        .big {
+          font-size: 23px;
+        }
+        #presets button {
+          min-width: 49px;
+          padding: 5px 9px;
+        }
+        .controls {
+          gap: 8px;
+          justify-content: space-between;
+        }
+        .controls label {
+          font-size: 12px;
+        }
+        #duration {
+          width: 57px;
+          font-size: 16px;
+          padding: 4px;
+        }
+        #focus h2 {
+          font-size: 19px;
+        }
+        .rowTitle {
+          font-size: 15px;
+        }
+        .listBtn {
+          padding: 12px;
+          gap: 10px;
+          margin-bottom: 6px;
+        }
+        .howRow {
+          grid-template-columns: 84px 1fr;
+        }
+        .prompt {
+          font-size: 15px;
+        }
+        #clockbox {
+          bottom: 5px;
+        }
+        .spread,
+        .bar {
+          flex-wrap: wrap;
+        }
+        .inlineField input[type="number"] {
+          font-size: 16px;
+        }
+        #back {
+          padding: 3px 4px;
+          margin-top: 10px;
+        }
+      }
+      @media (max-width: 357px) {
+        #presets button {
+          min-width: 40px;
+          padding: 4px 7px;
+        }
+        .index {
+          flex-basis: 21px;
+          height: 21px;
+        }
+        .listBtn {
+          gap: 7px;
+        }
+        .rowTitle {
+          font-size: 14px;
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+          --ink: #e6eeeb;
+          --sub: #bacac4;
+          --muted: #a9bcb6;
+          --bg: #141a1b;
+          --paper: #1e2829;
+          --soft: #2b3838;
+          --rule: #374745;
+          --brand: #83ddb9;
+          --pale: #193932;
+          --gold: #f4c483;
+          --gold-bg: #433524;
+          --red: #ffa48c;
+          --fill: #4db790;
+          --focus: #90c6ff;
+        }
+        button.primary,
+        .listBtn[aria-current="true"] .index {
+          color: #0d2721;
+        }
+        #meter > span.alt {
+          background: #329272;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 36 36" width="31" height="31" aria-hidden="true">
+          <rect width="36" height="36" rx="10" fill="#086651" />
+          <path
+            d="M10 11h15M10 18h7M10 25h4"
+            fill="none"
+            stroke="#fff"
+            stroke-width="2.5"
+            stroke-linecap="round"
+          />
+          <path
+            d="m19 23 3 3 6-8"
+            stroke="#aaf6cf"
+            stroke-width="2.7"
+            fill="none"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <h1>確認リスト</h1>
+      </div>
+      <div class="tools">
+        <span id="stamp" class="tiny"></span>
+        <button
+          id="devices"
+          type="button"
+          hidden
+          aria-expanded="false"
+          aria-controls="about"
+        ></button>
+        <button id="refresh" hidden type="button">
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <path d="M20 10A8 8 0 1 0 19.5 15M20 4v6h-6" /></svg
+          ><span id="updateLabel">更新</span>
+        </button>
+        <label id="upload" class="btn"
+          >一覧を読み込む<input
+            class="hiddenFile"
+            id="file"
+            type="file"
+            accept=".json,application/json"
+        /></label>
+      </div>
+    </header>
+    <main>
+      <div id="about" class="box" hidden>
+        <div class="spread">
+          <h2>取得状況</h2>
+          <button id="closeAbout" type="button" class="plain">閉じる</button>
+        </div>
+        <div id="coverage"></div>
+      </div>
+      <div id="message" role="status" hidden></div>
+      <div id="notice" role="status" hidden></div>
+      <div id="pending" role="status" hidden>確認待ちを読み込んでいるよ。</div>
+      <div id="dashboard" hidden>
+        <div id="overview" class="box">
+          <div class="top">
+            <div>
+              <div class="tiny" id="period">今使える時間</div>
+              <div class="big num" id="headline" aria-live="polite"></div>
+            </div>
+            <div class="controls">
+              <div id="presets" role="group" aria-label="使える時間">
+                <button type="button" data-min="2">2分</button
+                ><button type="button" data-min="5">5分</button
+                ><button type="button" data-min="10">10分</button
+                ><button type="button" data-min="15">15分</button>
+              </div>
+              <label class="inlineField"
+                ><input
+                  type="number"
+                  inputmode="decimal"
+                  min="0.01666"
+                  max="1440"
+                  step="any"
+                  id="duration"
+                  aria-label="使える分数"
+                />分</label
+              >
+            </div>
+          </div>
+          <div id="meter" role="img"></div>
+          <div class="stats" id="stats"></div>
+        </div>
+        <div id="work">
+          <div>
+            <nav id="list" aria-label="確認の順番"></nav>
+            <details id="prefs">
+              <summary>見積もりと並べ方の設定</summary>
+              <div class="body">
+                <div class="fieldrow">
+                  <label class="inlineField"
+                    >話題の切り替え<input
+                      id="switch"
+                      type="number"
+                      min="0"
+                      max="3600"
+                      step="1"
+                    />秒</label
+                  >
+                  <label class="inlineField"
+                    >次に見られるまで<input
+                      id="later"
+                      type="number"
+                      min="0.01666"
+                      max="10080"
+                      step="any"
+                    />分</label
+                  >
+                </div>
+                <label class="inlineField"
+                  ><input
+                    type="checkbox"
+                    id="infer"
+                  />対応を推定できるAIを順番に反映</label
+                >
+                <div class="fieldrow">
+                  <label class="inlineField"
+                    >見積もり<select id="how">
+                      <option value="typical">直近の中央値</option>
+                      <option value="reserve">長めに見積もる</option>
+                      <option value="raw">補正しない</option>
+                    </select></label
+                  >
+                </div>
+                <p id="correction"></p>
+                <div class="fieldrow" id="files">
+                  <label class="btn"
+                    >計測記録を読む<input
+                      class="hiddenFile"
+                      id="readTime"
+                      type="file"
+                      accept=".json,application/json" /></label
+                  ><button id="writeTime" type="button">記録を書き出す</button>
+                </div>
+                <p id="storage"></p>
+                <button class="plain" type="button" id="reset">
+                  この画面の調整を戻す
+                </button>
+              </div>
+            </details>
+          </div>
+          <article class="box" id="focus" aria-label="確認内容"></article>
+        </div>
+      </div>
+      <div class="box" id="clockbox" hidden>
+        <div class="spread">
+          <div class="inline">
+            <strong id="timer" class="num"></strong>
+            <div id="sampleName"></div>
+          </div>
+          <div class="inline">
+            <button id="pause"></button
+            ><button class="primary" id="keep">記録する</button
+            ><button id="discard">破棄</button>
+          </div>
+        </div>
+        <div id="actualRow" class="inlineField" hidden>
+          <label class="inlineField"
+            >実際にかかった時間<input
+              id="actual"
+              type="number"
+              min="1"
+              max="7200"
+              step="1"
+              inputmode="numeric"
+            />秒</label
+          >
+          <span class="tiny"
+            >別の画面で答えた時間も含めて直せます。相手の返事を待った時間は除きます。</span
+          >
+        </div>
+        <p id="measurement" class="tiny"></p>
+      </div>
+    </main>
+    <footer>
+      <span id="readOnly"
+        >回答と承認は元の画面で。ここでの操作は送信されません。</span
+      ><span>Human Attention Scheduler</span>
+    </footer>
+    <noscript>計算にはJavaScriptが必要です。</noscript>
+    <!-- CONTENT -->
+  </body>
+</html>

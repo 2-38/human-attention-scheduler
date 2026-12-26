@@ -8,6 +8,21 @@ The planner runs locally. It has no service credentials, model dependency, or ba
 
 ## Try it
 
+Open the [five-minute inbox](https://github.com/2-38/human-attention-scheduler/raw/refs/heads/main/inbox.html) after saving it to your computer. It includes a fictional design review. Pick a time budget, click a question and expand its estimate or dependencies. In this example five minutes covers four questions in 4 min 40 s. Seven minutes covers all five. You can load a [JSON input](examples/inbox.json) without running a server.
+
+![Four of five questions fit. One agent has explicit requirements and two more have matching wait observations.](docs/inbox.png)
+
+The inbox fills missing durations from question type, reading length, choices and image count. You can adjust any estimate. It keeps explicit dependencies separate from observed waits. To disregard the latter, clear the inference option or pass `--direct-only`. The [inbox and streaming guide](docs/inbox.md) covers the format and its limits.
+
+```sh
+node src/cli.mjs inbox examples/inbox.json --budget 300
+node examples/feed.mjs | node src/cli.mjs follow --budget 300
+```
+
+The second command simulates two input sources. `follow` reads a complete JSON frame from standard input on each update and emits a new plan immediately. A source that drops out is marked unavailable. The planner never recycles its old questions. Supply a local adapter that reads your own tools to use it with live data.
+
+## Explore the video example
+
 [Save the self-contained demo](https://github.com/2-38/human-attention-scheduler/raw/refs/heads/main/demo.html) and open it in a browser. If GitHub displays the source, [download the ZIP](https://github.com/2-38/human-attention-scheduler/archive/refs/heads/main.zip), extract it and open `demo.html`. The dashboard is in Japanese. The CLI and programmatic API use English.
 
 ![The demo selects three decisions in four minutes. The dependency view connects them to four of six agents.](docs/decision-desk.png)
@@ -58,4 +73,4 @@ The experiments use generated queues. In a held-out comparison of 400 linked que
 
 ## Verify a change
 
-`npm run check` runs the Node tests and compares the committed demo byte for byte with a fresh render. For browser checks, install Python Playwright and its Chromium and WebKit binaries in a test environment. Run `python -B test/browser.py demo.html chromium` and repeat with `webkit`. The tests use a temporary profile, check the absence of network requests and exercise the planner, timer and imports.
+`npm run check` runs the Node tests and compares both committed HTML files byte for byte with fresh renders. For browser checks, install Python Playwright and its Chromium and WebKit binaries in a test environment. Run `python -B test/browser.py demo.html chromium` and `python -B test/inbox_browser.py chromium`, then repeat with `webkit`. The tests use a temporary profile, check for unexpected network requests and exercise the planner, timer and imports.

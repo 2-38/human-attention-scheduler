@@ -4,6 +4,8 @@ The desk reads explicit JSON. Every clock other than the stopwatch uses integer 
 
 ## Snapshot
 
+For estimates, observed dependencies and live inputs, see the [inbox and streaming guide](inbox.md). The basic `plan` command still uses only supplied jobs and a fixed fallback for missing durations.
+
 [Full working example](../examples/queue.json)
 
 ```json

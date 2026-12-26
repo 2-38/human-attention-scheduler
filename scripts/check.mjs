@@ -27,6 +27,13 @@ try {
     "Regenerate demo.html from the current example and renderer.",
   );
   console.log("Checked the offline demo against a fresh render.");
+  const inbox = join(dir, "inbox.html");
+  run("src/cli.mjs", "inbox", "examples/inbox.json", "--html", inbox);
+  assert(
+    readFileSync(inbox).equals(readFileSync(join(root, "inbox.html"))),
+    "Regenerate inbox.html from the current example and renderer.",
+  );
+  console.log("Checked the inbox against a fresh render.");
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

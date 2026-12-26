@@ -11,6 +11,9 @@ import {
 import { parseArgs } from "node:util";
 import { materialize } from "./events.mjs";
 import { pool } from "./pool.mjs";
+import { inboxFile, triage, inboxSummary } from "./inbox.mjs";
+import { renderInbox } from "./board.mjs";
+import { follow } from "./feed.mjs";
 
 import { plan, validate, validateLog } from "./engine.mjs";
 
@@ -70,6 +73,8 @@ const usage = `Human Attention Scheduler • offline planner
 
   node src/cli.mjs demo --html example.html
   node src/cli.mjs plan examples/queue.json --budget 300 --refine
+  node src/cli.mjs inbox examples/inbox.json --budget 300 --html my-inbox.html
+  node examples/feed.mjs | node src/cli.mjs follow --budget 300
   node src/cli.mjs plan - < examples/queue.json
   node src/cli.mjs events examples/events.json --at 1800000000
   node src/cli.mjs pool video=one.json sound=two.json
@@ -82,6 +87,7 @@ const usage = `Human Attention Scheduler • offline planner
   --method NAME     typical | reserve | raw
   --policy NAME     steady | joint | fifo | density
   --refine          Check eligible residual queues with a second method
+  --direct-only     Use only declared dependencies in inbox or follow mode
   --log FILE        Apply an explicit timing log
   --snapshot FILE   Write an importable snapshot
   --html FILE       Write an offline decision desk containing the input
@@ -92,7 +98,7 @@ No command submits answers, approves requests or contacts a service.`;
 function emit(path, s) {
   writeFileSync(path, s, { flag: "wx", mode: 0o600 });
 }
-function main() {
+async function main() {
   const flags = {};
   for (const k of [
     "at",
@@ -110,7 +116,8 @@ function main() {
     "method",
   ])
     flags[k] = { type: "string" };
-  for (const k of ["help", "refine"]) flags[k] = { type: "boolean" };
+  for (const k of ["help", "refine", "direct-only"])
+    flags[k] = { type: "boolean" };
   const { positionals, values: v } = parseArgs({
     options: flags,
     allowPositionals: true,
@@ -122,11 +129,16 @@ function main() {
   }
   const [mode, file] = positionals;
   if (
-    !["demo", "plan", "events", "pool"].includes(mode) ||
+    !["demo", "plan", "events", "pool", "inbox", "follow"].includes(mode) ||
+    (v["direct-only"] && !["inbox", "follow"].includes(mode)) ||
+    (["inbox", "follow"].includes(mode) && v.base !== undefined) ||
+    (mode === "follow" &&
+      (v.log === "-" ||
+        [v.html, v.snapshot, v.output].some((x) => x !== undefined))) ||
     (mode === "pool"
       ? positionals.length < 3 || positionals.length > 33
       : positionals.length !==
-        (mode === "plan" || mode === "events" ? 2 : 1)) ||
+        (mode === "plan" || mode === "events" || mode === "inbox" ? 2 : 1)) ||
     (v.at !== undefined && (mode !== "events" || !/^\d+$/.test(v.at))) ||
     (mode === "demo" && v.log) ||
     [v.log, file].filter((f) => f === "-").length > 1
@@ -151,14 +163,24 @@ function main() {
       settings[k] = Number(v[k]);
     }
   const log = v.log ? validateLog(load(v.log)) : undefined;
+  if (mode === "follow") {
+    await follow(process.stdin, process.stdout, settings, log, {
+      inferred: !v["direct-only"],
+    });
+    return;
+  }
   const paths = [v.snapshot, v.output, v.html].filter((x) => x !== undefined);
   if (
     paths.some((p) => !p || p === "-" || existsSync(p)) ||
     paths.length !== new Set(paths).size
   )
     throw new Error("target");
-  let snapshot, provenance;
-  if (mode === "pool") {
+  let snapshot, provenance, input;
+  const inferred = !v["direct-only"];
+  if (mode === "inbox") {
+    input = inboxFile(load(file));
+    snapshot = input.snapshot;
+  } else if (mode === "pool") {
     const queues = positionals.slice(1).map((x) => {
       const p = x.indexOf("="),
         key = x.slice(0, p),
@@ -183,11 +205,14 @@ function main() {
         ? JSON.parse(asset("../examples/queue.json"))
         : load(file),
     );
-  const result = plan(snapshot, settings, log);
+  const result = input
+    ? inboxSummary(triage(snapshot, { ...input, inferred }, settings, log))
+    : plan(snapshot, settings, log);
   if (provenance) result.replay = provenance;
   const summary = JSON.stringify(result, null, 2) + "\n";
   let html;
-  if (v.html) {
+  if (v.html && input) html = renderInbox({ input, settings, log, inferred });
+  else if (v.html) {
     const local = new URL("../research/summary.json", import.meta.url);
     const facts = existsSync(local) ? load(fileURLToPath(local)) : null;
     html = render({ mode, snapshot, settings, log, facts });
@@ -212,9 +237,10 @@ if (
   import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
 ) {
   try {
-    main();
+    await main();
   } catch (e) {
     const reasons = {
+      inbox: "Check the v1 inbox, revisions, observations and image counts.",
       pool: "Check source names, distinct labels, agent IDs, and snapshot times within 120 seconds.",
       events: "Inconsistent event sequence, revision or dependency.",
       target: "Provide distinct, unused output paths.",

@@ -4,6 +4,20 @@ AIがいくつも返事を待っているとき、今ある5分でどれに答�
 
 [デモを保存する](https://github.com/2-38/human-attention-scheduler/raw/refs/heads/main/demo.html) · [英語の説明](README.md) · [入力データの仕様](docs/format.md)
 
+## 5分で何件に答えられるか試す
+
+[確認リスト](https://github.com/2-38/human-attention-scheduler/raw/refs/heads/main/inbox.html)を保存し、ブラウザで開きます。デザインと開発に関する架空の質問が5件あります。
+
+1. 5分を選ぶと、4件が候補に入ります。話題を切り替える30秒を含めて、見込みは4分40秒です。
+2. 「試作版の共有範囲」を選び、「この回答を待つ作業」を開きます。共有範囲を決めるだけで進められる作業と、ボタンの文言も決める必要がある作業を見比べられます。
+3. 「7分で組み直す」を押すと、5件すべてが入ります。質問ごとの所要時間は「見積もりの根拠・変更」で直せます。
+
+![5分で4件に答えると、1体のAIで再開条件がそろいます。待ち状態から推定した分を含めると3体です。](docs/inbox.png)
+
+「明示」は、どの判断が必要かを入力元が指定したAIの数です。「推定」は待ち状態の記録から、同じ作業範囲で同じ版の質問に対応付けられたAIの数です。対応が曖昧なものは除いています。「見積もりと並べ方の設定」で推定を外して比べられます。
+
+「一覧を読み込む」から[入力例と同じ形式のJSON](examples/inbox.json)を選べます。別の一覧を読む前に、残したい計測記録は書き出してください。
+
 ## 動画編集の例を試す
 
 1. `demo.html` を保存し、ブラウザで開きます。コードが表示された場合は、[リポジトリのZIP](https://github.com/2-38/human-attention-scheduler/archive/refs/heads/main.zip)を展開して、中の `demo.html` を開きます。
@@ -38,11 +52,17 @@ Node.js 22以降を使います。リポジトリの直下で実行してくだ�
 
 ```sh
 node src/cli.mjs demo --budget 300
+node src/cli.mjs inbox examples/inbox.json --budget 300 --direct-only
+node examples/feed.mjs | node src/cli.mjs follow --budget 300
 node src/cli.mjs plan examples/queue.json --refine --html my-plan.html
 node src/cli.mjs events examples/events.json --at 1800000000
 npm run check
 ```
 
-時間の単位は秒です。`--refine` を付けると、対象の件数が上限以内なら別の方法でも組み合わせを調べます。候補を絞ったときは、最適な組み合わせを保証できません。
+時間の単位は秒です。`--direct-only` は、入力元が指定した依存関係だけを使います。`--refine` を付けると、対象の件数が上限以内なら別の方法でも組み合わせを調べます。候補を絞ったときは、最適な組み合わせを保証できません。
+
+`follow` は標準入力に1行届くたびに確認の順番を計算します。上のコマンドで試せるのは、2つの入力元のうち片方が切れてから復帰する例です。取得できない間は前の質問を候補から外し、結果の `complete` を `false` にします。
+
+実際に使うときは、手元のツールから[更新ごとに一覧を渡す処理](docs/inbox.md)を用意してください。
 
 「検証結果」では、質問が届く時間帯や件数を変えて比較できます。架空の質問を使った試算です。[実験の条件と再現手順](research/README.md)も公開しています。

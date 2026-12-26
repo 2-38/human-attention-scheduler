@@ -4,9 +4,12 @@
 !examples/*.json
 !research/summary.json
 *.jsonl
+*.ndjson
 *.csv
 *.html
 !src/page.html
+!src/board.html
+!inbox.html
 !demo.html
 *.log
 *.zip

@@ -17,4 +17,14 @@ export {
 } from "./src/engine.mjs";
 export { materialize } from "./src/events.mjs";
 export { pool } from "./src/pool.mjs";
+export { createFeed } from "./src/feed.mjs";
 export { render } from "./src/cli.mjs";
+export { renderInbox } from "./src/board.mjs";
+export {
+  estimateDecision,
+  deadlineHint,
+  inboxFile,
+  inboxSummary,
+  prepareInbox,
+  triage,
+} from "./src/inbox.mjs";

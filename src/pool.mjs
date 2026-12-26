@@ -6,7 +6,12 @@ function ok(condition) {
   if (!condition) throw Error("pool");
 }
 export function pool(entries) {
-  ok(Array.isArray(entries) && entries.length >= 2 && entries.length <= 32);
+  ok(Array.isArray(entries) && entries.length >= 2);
+  return aggregate(entries);
+}
+// A live frame can have a single responding source. Keep the same identifiers on recovery.
+export function aggregate(entries) {
+  ok(Array.isArray(entries) && entries.length >= 1 && entries.length <= 32);
   const names = new Set(),
     labels = new Set(),
     agents = new Set();

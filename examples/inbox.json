@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "snapshot": {
+    "version": 1,
+    "label": "デザインと開発の例",
+    "now": 1800000000,
+    "cards": [
+      {
+        "id": "share",
+        "scope": "release",
+        "topic": "review",
+        "kind": "approval",
+        "title": "試作版の共有範囲",
+        "detail": "回答期限：2027-01-15 17:20 JST",
+        "revision": 3,
+        "issued": 1799999730,
+        "prompts": [{"text":"試作版を社内レビューに出していい？","options":["社内に限って共有する","保留する"]}]
+      },
+      {
+        "id": "copy",
+        "scope": "release",
+        "topic": "review",
+        "kind": "choice",
+        "title": "ボタンの文言",
+        "revision": 1,
+        "issued": 1799999640,
+        "prompts": [{"text":"申込ボタンはどちらにする？","options":["予約する","日付を選ぶ"]}]
+      },
+      {
+        "id": "contrast",
+        "scope": "release",
+        "topic": "review",
+        "kind": "review",
+        "title": "夜間表示の確認",
+        "revision": 2,
+        "issued": 1799999500,
+        "prompts": [{"text":"文字が読みづらい画面はある？","options":[]}]
+      },
+      {
+        "id": "device",
+        "scope": "test",
+        "topic": "mobile",
+        "kind": "choice",
+        "title": "テスト端末の選択",
+        "revision": 4,
+        "issued": 1799999440,
+        "prompts": [{"text":"どの端末で最初に試す？","options":["スマホ","タブレット","パソコン"]}]
+      },
+      {
+        "id": "demo",
+        "scope": "test",
+        "topic": "mobile",
+        "kind": "review",
+        "title": "操作手順の確認",
+        "revision": 1,
+        "seconds": 120,
+        "issued": 1799999320,
+        "prompts": [{"text":"注文を取り消す操作も手順に入れる？","options":["追加する","今回は省く"]}]
+      }
+    ],
+    "jobs": [
+      {"id":"イメージの書き出し","scope":"release","needs":["contrast","copy"]},
+      {"id":"テスト手順の更新","scope":"test","needs":["device","demo"]}
+    ]
+  },
+  "offsetMinutes": 540,
+  "media": [{"id":"contrast","revision":2,"images":1}],
+  "observations": [
+    {"id":"動作確認","state":"waiting","via":"link","at":1799999980,"scope":"release","refs":[{"id":"copy","revision":1},{"id":"share","revision":3}]},
+    {"id":"告知の準備","state":"blocked","via":"thread","at":1799999985,"scope":"release","refs":[{"id":"share","revision":3}]},
+    {"id":"端末の初期設定","state":"waiting","via":"thread","at":1799999990,"scope":"test","refs":[{"id":"device","revision":3}]}
+  ]
+}

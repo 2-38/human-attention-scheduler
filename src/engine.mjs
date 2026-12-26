@@ -702,13 +702,13 @@ export function plan(snapshot, params = {}, log) {
   );
   check(["joint", "steady", "fifo", "density"].includes(policy), "policy");
   const calibration = calibrate(log, typical);
+  const estimate = (c) =>
+    Math.ceil((c.seconds ?? base) * (correct ? calibration[c.kind].factor : 1));
   const awake = snapshot.cards.filter((c) => (c.notBefore ?? 0) <= now);
   const cards = awake
     .map((c) => {
       const nominal = c.seconds ?? base;
-      const cost = Math.ceil(
-        nominal * (correct ? calibration[c.kind].factor : 1),
-      );
+      const cost = estimate(c);
       const age = now - c.issued;
       const tier = c.urgent
         ? 0
@@ -843,7 +843,7 @@ export function plan(snapshot, params = {}, log) {
     .concat(order.filter((e) => e.late).map((e) => e.id));
   const asleep = snapshot.cards.filter((c) => (c.notBefore ?? 0) > now);
   const deferredRisk = asleep.filter(
-    (c) => c.due !== undefined && c.due <= c.notBefore,
+    (c) => c.due !== undefined && c.notBefore + estimate(c) > c.due,
   ).length;
   return {
     ...summary,

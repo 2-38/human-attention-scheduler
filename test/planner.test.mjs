@@ -73,6 +73,37 @@ test("too long or snoozed is never silently consumed", () => {
   assert.deepEqual(p.warnings, ["big"]);
   assert.equal(plan(s, { now: now + 60 }).snoozed, 0);
 });
+test("a held decision needs enough time to finish after release", () => {
+  const queued = make(
+    [
+      card("late", 60, { notBefore: now + 10, due: now + 69 }),
+      card("on-time", 60, { notBefore: now + 10, due: now + 70 }),
+      card("open", 60, { notBefore: now + 10, urgent: true }),
+    ],
+    [job("editor", "late")],
+  );
+  const first = plan(queued);
+  assert.equal(first.deferredRisk, 1);
+  assert.equal(first.snoozed, 3);
+  assert.equal(first.agents, 0);
+  assert.deepEqual(first.order, []);
+  assert.deepEqual(first.left, []);
+  assert.equal(plan(queued, { now: now + 10 }).deferredRisk, 0);
+  const log = {
+    version: 1,
+    samples: Array.from({ length: 5 }, (_, i) => ({
+      nonce: String(i).padStart(32, "0"),
+      kind: "choice",
+      nominal: 60,
+      active: 61,
+    })),
+  };
+  assert.equal(plan(queued, {}, log).deferredRisk, 2);
+  assert.equal(plan(queued, { correct: false }, log).deferredRisk, 1);
+  const released = make([queued.cards[1]]);
+  assert.equal(plan(released, { now: now + 10 }).order[0].late, false);
+  assert.equal(plan(released, { now: now + 11 }).order[0].late, true);
+});
 test("topics are scope specific and planned switches are paid once", () => {
   const s = make([
     card("a", 90, { kind: "approval", urgent: true }),

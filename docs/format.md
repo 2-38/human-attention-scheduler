@@ -26,7 +26,7 @@ A card requires a unique `id`, a `scope`, a `topic`, a `title`, its `issued` tim
 | `seconds` | Positive nominal estimate, up to one day. The default is 90 seconds. |
 | `due` | Deadline for completion. Even urgent items may be late. |
 | `urgent` | Boolean, explicit priority for a human to review. |
-| `notBefore` | Hold until this time, including for urgent questions. |
+| `notBefore` | Hold until this time, including for urgent questions. `deferredRisk` counts holds whose estimated completion would be late even starting at release. A finish exactly at the deadline is on time. |
 | `previous` | Object with `at` at or before issuance and optional `text`. Recency is evaluated against the planning time. |
 | `prompts` | Array of objects with `text` and an `options` array of strings. Display only. |
 | `detail`, `source`, `revision` | Context, provenance label and positive integer source version. |

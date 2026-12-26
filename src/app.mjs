@@ -362,7 +362,8 @@ function upload(label, kind) {
 }
 function deadline(c, t) {
   if (c.due == null) return null;
-  if (c.due <= t) return "期限を" + elapsed(t - c.due) + "超過";
+  if (c.due === t) return "今が期限";
+  if (c.due < t) return "期限を" + elapsed(t - c.due) + "超過";
   return "期限まで" + elapsed(c.due - t);
 }
 const defaultSecs = (c) => c.seconds ?? setting.base;
@@ -1088,7 +1089,9 @@ function workspace() {
           (p.snoozed + p.omitted) +
           "件は対象外。" +
           (p.deferredRisk
-            ? "再開前に期限が来るものが" + p.deferredRisk + "件ある。"
+            ? "保留が明けてすぐに始めても期限を超える見込みが" +
+              p.deferredRisk +
+              "件ある。"
             : ""),
         "note",
       ),

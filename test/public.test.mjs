@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { plan, allowance, materialize, validateLog } from "../index.mjs";
 
 const read = (name) =>
@@ -39,6 +40,14 @@ test("public API mirrors CLI defaults on the editing example", () => {
     }).budget,
     120,
   );
+});
+test("importing from standard input never executes the CLI", () => {
+  const output = execFileSync(process.execPath, ["--input-type=module", "-"], {
+    cwd: new URL("..", import.meta.url),
+    input: 'import { plan } from "./index.mjs"; console.log(typeof plan);',
+    encoding: "utf8",
+  });
+  assert.equal(output, "function\n");
 });
 test("snapshot and timing payloads have disjoint schemas", () => {
   assert.throws(() => validateLog(read("queue")));

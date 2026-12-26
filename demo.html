@@ -1,0 +1,2991 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; img-src 'none'">
+<title>確認の順番 · Human Attention Scheduler</title>
+<style>
+:root{color-scheme:light dark;--bg:var(--background,#fff);--fg:var(--foreground,#1f292a);--dim:var(--muted-foreground,#546669);--line:var(--border,#dce5e3);--surface:var(--muted,#f2f6f5);--ink:var(--primary,#1a3636);--on:var(--primary-foreground,#fff);--a:var(--chart-1,#067968);--b:var(--chart-2,#5360b5);--c:var(--chart-3,#ae5a1d);--r:var(--radius,12px);--warn:#8c460c;--mark:#006958}
+@media(prefers-color-scheme:dark){:root{--bg:var(--background,#181d20);--fg:var(--foreground,#edf2f2);--dim:var(--muted-foreground,#acbabc);--line:var(--border,#3b4749);--surface:var(--muted,#202b2e);--ink:var(--primary,#d3ede4);--on:var(--primary-foreground,#142323);--a:var(--chart-1,#55bfa4);--b:var(--chart-2,#9da9f0);--c:var(--chart-3,#e59960);--warn:#ffbf82;--mark:#7adbc7}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-sans,-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans CJK JP",sans-serif);font-size:14px;line-height:1.65;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+html{container:app / inline-size}
+*{min-width:0}
+h1,h2,h3,p,ol,ul,dl,dt,dd{margin:0}
+h1{font-size:16px;font-weight:700;letter-spacing:.02em}
+h2{font-size:clamp(18px,3.2cqi,24px);font-weight:700;line-height:1.5;letter-spacing:-.025em;text-wrap:pretty}
+h3{font-size:14px;font-weight:650;line-height:1.55}
+p{max-width:68rem}
+small,.small,.note,.quiet{font-size:12px;color:var(--dim);line-height:1.65}
+em{font-style:normal;color:var(--mark);font-weight:700}
+b,strong{font-weight:650}
+a{color:inherit}
+button,input,select,textarea{color:inherit;font:inherit;max-width:100%;min-height:37px;line-height:1.5}
+button,.btn,input,select,textarea{border:1px solid var(--line);border-radius:calc(var(--r)*.68);background:var(--bg);padding:7px 11px;font-size:13px}
+button,summary,.btn,select{cursor:pointer;touch-action:manipulation}
+select{padding-right:7px;max-width:100%}
+input[type=checkbox]{margin:0;accent-color:var(--a);min-height:20px;width:17px}
+input[type=range]{margin:0;accent-color:var(--a);padding:0;width:100%;min-height:26px}
+button{font-weight:550}
+button.primary{background:var(--ink);color:var(--on);border-color:var(--ink)}
+button.link{padding:2px 0;border:none;background:none;text-decoration:underline;text-underline-offset:4px;min-height:30px}
+button:disabled{cursor:default;opacity:.5}
+button:not(:disabled):hover,.btn:hover{background:var(--accent,var(--surface));color:var(--accent-foreground,var(--fg))}
+button.primary:hover{border-color:var(--line)}
+summary:hover{text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--ring,var(--a));outline-offset:3px}
+[hidden]{display:none!important}
+header{display:flex;justify-content:space-between;align-items:center;gap:6px 12px;flex-wrap:wrap;padding:12px 0 9px}
+.logo{display:inline-flex;align-items:center;gap:8px}
+.logo svg{flex:none}
+nav{display:flex;align-items:stretch;gap:3px;flex-wrap:wrap;padding-bottom:0;border-bottom:1px solid var(--line)}
+nav button{border:0;background:none;padding:9px 14px;border-radius:0;border-bottom:2px solid transparent;color:var(--dim)}
+nav button[aria-pressed=true]{border-color:var(--fg);color:var(--fg);font-weight:700}
+main{padding-block:16px 8px}
+footer{border-top:1px solid var(--line);padding:12px 0;font-size:12px;color:var(--dim)}
+.flex,.barhead,.actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.barhead{justify-content:space-between;gap:5px 12px}
+.barhead>:first-child{flex:1 1 auto}
+.titleline{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.section{padding-block:16px;border-top:1px solid var(--line)}
+.section:first-child{padding-top:0;border-top:0}
+.marg{margin-top:12px}
+.space{margin-top:6px}
+.bottom{margin-bottom:12px}
+.help{font-size:13px;color:var(--dim)}
+.panel{padding:16px;background:var(--surface);border-radius:var(--r)}
+.panel+.panel{margin-top:10px}
+.controls{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));align-items:end}
+.controls label,.field{display:flex;gap:5px;flex-direction:column;color:var(--dim);font-size:12px}
+.field input,.field textarea,.controls select,.controls input{color:var(--fg)}
+.controls input,.controls select{width:100%}
+.dense{gap:5px}
+.warning{color:var(--warn);font-weight:600}
+.notice{padding:10px 12px;border-inline-start:3px solid var(--c);font-size:13px;margin:12px 0}
+.band{border-radius:4px;display:flex;overflow:hidden;height:11px;background:var(--surface)}
+.band span{min-height:100%}
+.panel .band{background:color-mix(in srgb,var(--fg) 12%,transparent)}
+.a{background:var(--a)}.b{background:var(--b)}.c{background:var(--c)}.d{background:var(--dim)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{flex:1 1 auto;font-size:12px;min-height:33px;padding:5px 10px}
+.seg button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--on)}
+.seg button[aria-pressed=true]:hover{background:var(--ink);color:var(--on);filter:opacity(.9)}
+.list{list-style:none;padding:0}
+.card{display:grid;grid-template-columns:28px 1fr;column-gap:10px;align-items:start;border-bottom:1px solid var(--line);padding:14px 0}
+.card:last-child{border-bottom:0}
+.index{font-size:13px;line-height:26px;font-weight:650;text-align:center;border:1px solid var(--line);border-radius:50%}
+.card:first-child .index{background:var(--ink);border-color:var(--ink);color:var(--on)}
+.card .cost{font-size:13px;font-weight:600}
+.card .meta{color:var(--dim);font-size:12px}
+.copy{white-space:pre-wrap;overflow-wrap:anywhere}
+details{display:block}
+details summary{padding:7px 1px;font-size:13px}
+details[open] summary{font-weight:600}
+details ul{padding-left:20px;font-size:13px}
+blockquote{margin:8px 0;border-inline-start:2px solid var(--a);padding-left:10px;font-size:13px}
+.grid{display:grid;gap:22px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}
+.stat{font-size:28px;font-weight:650;line-height:1.3;letter-spacing:-.035em}
+.value{font-size:17px;font-weight:700}
+.line{margin:10px 0 0}
+.line .band{height:9px;margin-top:5px}
+.line .barhead{font-size:13px}
+.kpi{display:flex;gap:12px 26px;flex-wrap:wrap}
+.kpi dt{font-size:12px;color:var(--dim)}
+.kpi dd{font-weight:600;font-size:18px}
+.metric{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+table{border-collapse:collapse;width:100%;font-size:13px;text-align:right}
+td,th{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top}
+td:first-child,th:first-child{padding-left:0;text-align:left}
+td:last-child,th:last-child{padding-right:0}
+th{font-size:12px;color:var(--dim);font-weight:500}
+td:nth-child(n+2){white-space:nowrap}
+.log{font-size:clamp(28px,7cqi,44px);font-weight:550;font-family:var(--font-mono,monospace);line-height:1.5}
+.note{margin-top:9px}
+.sep{border:none;border-top:1px solid var(--line);margin:17px 0}
+.pad{padding:12px 0}
+#status:empty{display:none}
+#status{font-size:13px;margin-top:10px;border-left:3px solid var(--a);padding-left:10px}
+#status.error{border-color:var(--c);color:var(--warn)}
+.foot{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;justify-content:space-between}
+.fold{padding:5px 0 14px}
+.field textarea{width:100%;min-height:90px;resize:vertical}
+.mini{display:inline-flex;align-items:center;gap:6px}
+.trace{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.trace>div{border-top:3px solid var(--a);padding-top:5px;font-size:12px;display:flex;flex-direction:column}
+@container app (max-width:690px){
+.grid{grid-template-columns:minmax(0,1fr);gap:13px}
+.controls{gap:8px}.controls label select{font-size:13px}
+h2{font-size:19px}
+nav button{flex:1 1 auto;padding:8px 6px}
+header{padding-top:6px}
+td,th{padding:7px 3px;font-size:12px}
+}
+@container app (max-width:410px){
+.controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+.split{grid-template-columns:1fr}
+.card{grid-template-columns:23px 1fr;column-gap:7px}
+.index{line-height:21px}
+.card h3{font-size:13px}
+.kpi{gap:6px 13px}.kpi dd{font-size:16px}
+.nav button,.actions button{font-size:12px}
+.seg button{padding-inline:6px}
+.trace{grid-template-columns:1fr 1fr}
+}
+@media print{button,nav,footer,input{display:none}.panel{break-inside:avoid}}
+
+.pathrow{display:grid;grid-template-columns:minmax(0,1.35fr) 25px minmax(0,1fr);align-items:center;border-bottom:1px solid var(--line);padding:9px 0;gap:7px;font-size:13px}
+.nodes{display:grid;gap:3px}
+.edge{text-align:center;font-size:16px}
+.branch{display:grid;grid-template-columns:14px minmax(0,1fr);gap:4px;align-items:baseline}
+.check{color:var(--mark)}.hollow{color:var(--dim)}
+@container app (max-width:355px){
+  button{padding:7px 8px}
+  .card h3{flex-basis:140px}
+  h2{font-size:17px}
+  .pathrow{grid-template-columns:minmax(0,1fr) 15px minmax(0,1fr)}
+  .kpi{gap:6px 10px}
+}
+.controls.openings{grid-template-columns:minmax(105px,.7fr) minmax(162px,1fr) minmax(216px,1.3fr)}
+@container app (max-width:560px){
+.controls.openings{grid-template-columns:minmax(90px,.8fr) minmax(162px,1.2fr)}
+.controls.openings .field:last-child{grid-column:1/-1}
+}
+@container app (max-width:292px){.controls.openings{grid-template-columns:minmax(0,1fr)}}
+html{container:none}
+body{container:app / inline-size;max-width:1032px;margin-inline:auto;padding:16px 24px 30px}
+@media(max-width:600px){body{padding:5px 10px 22px}}
+@media(min-width:800px){header{padding:14px 0 22px}main{padding-top:24px}}
+@container app (max-width:310px){.controls{grid-template-columns:minmax(0,1fr)}.kpi dd{font-size:14px}td,th{font-size:11px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5H21 M3 12H14 M3 19H9"/><circle cx="18" cy="17" r="4" stroke="var(--a)"/></svg><h1>確認の順番</h1></div>
+  <div class="small" id="source"></div>
+</header>
+<nav aria-label="表示内容" id="nav"></nav>
+<div role="status" id="status" aria-live="polite"></div>
+<main id="view"></main>
+<footer><div class="foot"><span>この画面では送信も承認も行わない。内容は取得時点のもの。</span><span>Human Attention Scheduler</span></div></footer>
+<noscript>この画面にはJavaScriptが必要です。</noscript>
+<script type="application/json" id="payload">{"mode":"demo","snapshot":{"version":1,"label":"操作例","now":1800000000,"cards":[{"id":"permission","scope":"例","topic":"写真","kind":"approval","issued":1799999400,"due":1800001200,"title":"写真を共有していい？","detail":"外部に共有する前に、写っている人と送り先を確認する。ここからは送信できない。","seconds":60,"prompts":[{"text":"共有の範囲","options":["家族だけ","共有を保留"]}]},{"id":"place","scope":"例","topic":"旅の記録","kind":"choice","issued":1799978400,"title":"最初のカットを決める","seconds":90,"detail":"冒頭の映像を選ぶ。","prompts":[{"text":"どちらの映像から始める？","options":["港の朝","帰りの車窓"]}]},{"id":"tone","scope":"例","topic":"音声","kind":"review","issued":1799999700,"title":"冒頭の音を確認する","seconds":120,"detail":"収録した環境音だけで始めるかを確認する。"},{"id":"length","scope":"例","topic":"旅の記録","kind":"choice","issued":1799999940,"title":"何秒にまとめる？","seconds":60,"detail":"最初のカットと尺が決まると、編集の作業を進められる。","previous":{"at":1799999730,"text":"横長の映像で、タイトルは最後に置く。"},"prompts":[{"text":"仕上がりの長さ","options":["30秒","60秒"]}]}],"jobs":[{"id":"編集","scope":"例","needs":["place","length"]},{"id":"字幕","scope":"例","needs":["place","length"]},{"id":"切り出し","scope":"例","needs":["place","length"]},{"id":"書き出し準備","scope":"例","needs":["length"]},{"id":"波形確認","scope":"例","needs":["tone"]},{"id":"音量調整","scope":"例","needs":["tone"]}]},"log":{"version":1,"samples":[]},"settings":{"policy":"steady","refine":false,"correct":true,"typical":true,"next":10800,"budget":300,"base":90,"change":30,"retain":600},"example":{"version":1,"label":"操作例","now":1800000000,"cards":[{"id":"permission","scope":"例","topic":"写真","kind":"approval","issued":1799999400,"due":1800001200,"title":"写真を共有していい？","detail":"外部に共有する前に、写っている人と送り先を確認する。ここからは送信できない。","seconds":60,"prompts":[{"text":"共有の範囲","options":["家族だけ","共有を保留"]}]},{"id":"place","scope":"例","topic":"旅の記録","kind":"choice","issued":1799978400,"title":"最初のカットを決める","seconds":90,"detail":"冒頭の映像を選ぶ。","prompts":[{"text":"どちらの映像から始める？","options":["港の朝","帰りの車窓"]}]},{"id":"tone","scope":"例","topic":"音声","kind":"review","issued":1799999700,"title":"冒頭の音を確認する","seconds":120,"detail":"収録した環境音だけで始めるかを確認する。"},{"id":"length","scope":"例","topic":"旅の記録","kind":"choice","issued":1799999940,"title":"何秒にまとめる？","seconds":60,"detail":"最初のカットと尺が決まると、編集の作業を進められる。","previous":{"at":1799999730,"text":"横長の映像で、タイトルは最後に置く。"},"prompts":[{"text":"仕上がりの長さ","options":["30秒","60秒"]}]}],"jobs":[{"id":"編集","scope":"例","needs":["place","length"]},{"id":"字幕","scope":"例","needs":["place","length"]},{"id":"切り出し","scope":"例","needs":["place","length"]},{"id":"書き出し準備","scope":"例","needs":["length"]},{"id":"波形確認","scope":"例","needs":["tone"]},{"id":"音量調整","scope":"例","needs":["tone"]}]},"facts":{"daily":[{"fixed":{"deadlineMiss":0.0415512,"first":3.9696429,"hardLate":0,"last":10.1305357,"late":0,"over":0,"peak":14,"pmLate":0,"spend":33.7133036,"waiting":1.03},"flex":{"deadlineMiss":0.0415512,"first":3.2957143,"hardLate":0,"last":10.075625,"late":0,"over":0.1216964,"peak":27,"pmLate":0,"spend":33.6691964,"waiting":0.81},"guard":{"deadlineMiss":0.0415512,"first":3.2957143,"hardLate":0,"last":10.0763393,"late":0,"over":0.1216964,"peak":27,"pmLate":0,"spend":33.6691964,"waiting":0.81},"pattern":"day","profile":"cluster","rate":20},{"fixed":{"deadlineMiss":0.0669437,"first":11.5408929,"hardLate":0,"last":9.3248214,"late":0,"over":0,"peak":14,"pmLate":0,"spend":33.4425893,"waiting":0.91},"flex":{"deadlineMiss":0.0669437,"first":12.9724107,"hardLate":0,"last":9.7666071,"late":0,"over":0.1670536,"peak":27.75,"pmLate":0,"spend":33.4702679,"waiting":0.81},"guard":{"deadlineMiss":0.0669437,"first":12.9724107,"hardLate":0,"last":9.766875,"late":0,"over":0.1661607,"peak":27.75,"pmLate":0,"spend":33.4695536,"waiting":0.81},"pattern":"original","profile":"cluster","rate":20},{"fixed":{"deadlineMiss":0.0420129,"first":3.5615179,"hardLate":0,"last":12.9366964,"late":0,"over":0,"peak":18.5,"pmLate":0,"spend":33.0610714,"waiting":0.88},"flex":{"deadlineMiss":0.0420129,"first":3.2957143,"hardLate":0,"last":10.7591071,"late":0,"over":0.1914286,"peak":28,"pmLate":0,"spend":32.9888393,"waiting":0.81},"guard":{"deadlineMiss":0.0420129,"first":3.2957143,"hardLate":0,"last":10.759375,"late":0,"over":0.1914286,"peak":28,"pmLate":0,"spend":32.9888393,"waiting":0.81},"pattern":"three","profile":"cluster","rate":20},{"fixed":{"deadlineMiss":0.0290859,"first":2.978125,"hardLate":0,"last":7.3978571,"late":0,"over":0,"peak":14,"pmLate":0,"spend":33.3216964,"waiting":0.57},"flex":{"deadlineMiss":0.0290859,"first":2.7242857,"hardLate":0,"last":1.1464286,"late":0,"over":0.2600893,"peak":28,"pmLate":0,"spend":32.9247321,"waiting":0.47},"guard":{"deadlineMiss":0.0290859,"first":2.7242857,"hardLate":0,"last":1.1704464,"late":0,"over":0.2599107,"peak":28,"pmLate":0,"spend":32.9250893,"waiting":0.47},"pattern":"wide","profile":"cluster","rate":20},{"fixed":{"deadlineMiss":0.0427148,"first":12.4909821,"hardLate":0,"last":13.5583036,"late":0,"over":0,"peak":14,"pmLate":0,"spend":32.2479464,"waiting":6.33},"flex":{"deadlineMiss":0.0427148,"first":4.7342857,"hardLate":0,"last":25.2425,"late":0,"over":0.2532143,"peak":28,"pmLate":0,"spend":32.1224107,"waiting":1.43},"guard":{"deadlineMiss":0.0427148,"first":4.7342857,"hardLate":0,"last":25.2425,"late":0,"over":0.2532143,"peak":28,"pmLate":0,"spend":32.1224107,"waiting":1.43},"pattern":"day","profile":"evening","rate":20},{"fixed":{"deadlineMiss":0.0688182,"first":12.5940179,"hardLate":0,"last":13.5513393,"late":0,"over":0,"peak":14,"pmLate":0,"spend":32.2355357,"waiting":6.17},"flex":{"deadlineMiss":0.0688182,"first":5.4894643,"hardLate":0,"last":25.0711607,"late":0,"over":0.2552679,"peak":28,"pmLate":0,"spend":32.1863393,"waiting":1.39},"guard":{"deadlineMiss":0.0688182,"first":5.4894643,"hardLate":0,"last":25.0711607,"late":0,"over":0.2552679,"peak":28,"pmLate":0,"spend":32.1863393,"waiting":1.39},"pattern":"original","profile":"evening","rate":20},{"fixed":{"deadlineMiss":0.0431894,"first":12.4372321,"hardLate":0,"last":17.86375,"late":0,"over":0,"peak":18.5,"pmLate":0,"spend":32.3682143,"waiting":4.32},"flex":{"deadlineMiss":0.0431894,"first":4.9882143,"hardLate":0,"last":25.5575893,"late":0,"over":0.3288095,"peak":28,"pmLate":0,"spend":32.1414286,"waiting":1.47},"guard":{"deadlineMiss":0.0431894,"first":4.9882143,"hardLate":0,"last":25.5575893,"late":0,"over":0.3288095,"peak":28,"pmLate":0,"spend":32.1414286,"waiting":1.47},"pattern":"three","profile":"evening","rate":20},{"fixed":{"deadlineMiss":0.0299003,"first":12.3339286,"hardLate":0,"last":13.5530357,"late":0,"over":0,"peak":14,"pmLate":0,"spend":32.3157143,"waiting":5.94},"flex":{"deadlineMiss":0.0299003,"first":4.1315179,"hardLate":0,"last":25.2474107,"late":0,"over":0.2526786,"peak":28,"pmLate":0,"spend":32.1244643,"waiting":1.06},"guard":{"deadlineMiss":0.0299003,"first":4.1315179,"hardLate":0,"last":25.2474107,"late":0,"over":0.2526786,"peak":28,"pmLate":0,"spend":32.1244643,"waiting":1.06},"pattern":"wide","profile":"evening","rate":20},{"fixed":{"deadlineMiss":0.2466389,"first":12.5549107,"hardLate":0,"last":5.7300893,"late":0,"over":0,"peak":14,"pmLate":0,"spend":33.4194643,"waiting":3.59},"flex":{"deadlineMiss":0.2466389,"first":16.1284821,"hardLate":0,"last":5.6938393,"late":0,"over":0.1735714,"peak":28,"pmLate":0,"spend":33.2408929,"waiting":3.58},"guard":{"deadlineMiss":0.2466389,"first":16.1284821,"hardLate":0,"last":5.7175,"late":0,"over":0.173125,"peak":28,"pmLate":0,"spend":33.2398214,"waiting":3.58},"pattern":"day","profile":"uniform","rate":20},{"fixed":{"deadlineMiss":0.3630042,"first":13.3641964,"hardLate":0,"last":4.273125,"late":0,"over":0,"peak":14,"pmLate":0,"spend":32.8082143,"waiting":3.59},"flex":{"deadlineMiss":0.3630042,"first":19.8029464,"hardLate":0,"last":4.2374107,"late":0,"over":0.2233929,"peak":28,"pmLate":0,"spend":32.8983929,"waiting":3.58},"guard":{"deadlineMiss":0.3630042,"first":19.8029464,"hardLate":0,"last":4.2736607,"late":0,"over":0.2232143,"peak":28,"pmLate":0,"spend":32.8973214,"waiting":3.58},"pattern":"original","profile":"uniform","rate":20},{"fixed":{"deadlineMiss":0.2484933,"first":14.8666071,"hardLate":0,"last":8.7151786,"late":0,"over":0,"peak":18.5,"pmLate":0,"spend":33.2523214,"waiting":3.59},"flex":{"deadlineMiss":0.2484933,"first":16.1346429,"hardLate":0,"last":8.6472321,"late":0,"over":0.1055952,"peak":28,"pmLate":0,"spend":33.195,"waiting":3.58},"guard":{"deadlineMiss":0.2484933,"first":16.1346429,"hardLate":0,"last":8.7019643,"late":0,"over":0.1055952,"peak":28,"pmLate":0,"spend":33.1948214,"waiting":3.58},"pattern":"three","profile":"uniform","rate":20},{"fixed":{"deadlineMiss":0.1636532,"first":11.7002679,"hardLate":0,"last":5.8127679,"late":0,"over":0,"peak":14,"pmLate":0,"spend":33.6858036,"waiting":1.9},"flex":{"deadlineMiss":0.1636532,"first":13.6622321,"hardLate":0,"last":5.6925,"late":0,"over":0.1321429,"peak":28,"pmLate":0,"spend":33.5929464,"waiting":1.87},"guard":{"deadlineMiss":0.1636532,"first":13.6622321,"hardLate":0,"last":5.7044643,"late":0,"over":0.131875,"peak":28,"pmLate":0,"spend":33.593125,"waiting":1.87},"pattern":"wide","profile":"uniform","rate":20},{"fixed":{"deadlineMiss":0.0493757,"first":11.9245536,"hardLate":0.002506,"last":13.43,"late":0.0009606,"over":0,"peak":14,"pmLate":0.0004758,"spend":51.7440179,"waiting":5.68},"flex":{"deadlineMiss":0.0493757,"first":7.4817857,"hardLate":0,"last":13.885625,"late":0,"over":0.4536607,"peak":28,"pmLate":0,"spend":52.4890179,"waiting":2.21},"guard":{"deadlineMiss":0.0493757,"first":7.5225893,"hardLate":0.0000583,"last":15.233125,"late":0.0000116,"over":0.4613393,"peak":28,"pmLate":0,"spend":52.49375,"waiting":2.12},"pattern":"day","profile":"cluster","rate":32},{"fixed":{"deadlineMiss":0.0743473,"first":13.6110714,"hardLate":0.0030888,"last":12.986875,"late":0.0015162,"over":0,"peak":14,"pmLate":0.0001189,"spend":51.3075,"waiting":3.45},"flex":{"deadlineMiss":0.0743473,"first":21.0080357,"hardLate":0.0001166,"last":13.9383036,"late":0.0000926,"over":0.4954464,"peak":28,"pmLate":0,"spend":51.9388393,"waiting":1.97},"guard":{"deadlineMiss":0.0746311,"first":21.0319643,"hardLate":0.0001748,"last":15.0801786,"late":0.0000926,"over":0.456875,"peak":28,"pmLate":0,"spend":52.0298214,"waiting":2.04},"pattern":"original","profile":"cluster","rate":32},{"fixed":{"deadlineMiss":0.0496595,"first":14.9752679,"hardLate":0.0121219,"last":17.9457143,"late":0.0053356,"over":0,"peak":18.5,"pmLate":0.0038458,"spend":50.9747321,"waiting":6.49},"flex":{"deadlineMiss":0.0496595,"first":6.715,"hardLate":0.0000583,"last":18.5813393,"late":0.0000116,"over":0.5071429,"peak":28,"pmLate":0,"spend":51.4321429,"waiting":1.87},"guard":{"deadlineMiss":0.0496595,"first":6.7222321,"hardLate":0.0000583,"last":19.16,"late":0.0000116,"over":0.5297619,"peak":28,"pmLate":0,"spend":51.4369643,"waiting":1.83},"pattern":"three","profile":"cluster","rate":32},{"fixed":{"deadlineMiss":0.034336,"first":11.3305357,"hardLate":0.0033219,"last":13.5059821,"late":0.001794,"over":0,"peak":14,"pmLate":0.0036476,"spend":51.4414286,"waiting":5.33},"flex":{"deadlineMiss":0.034336,"first":6.1814286,"hardLate":0,"last":5.5942857,"late":0,"over":0.4233036,"peak":28,"pmLate":0,"spend":51.7100893,"waiting":1.39},"guard":{"deadlineMiss":0.034336,"first":6.3228571,"hardLate":0,"last":10.6659821,"late":0,"over":0.4075,"peak":28,"pmLate":0,"spend":52.0515179,"waiting":1.5},"pattern":"wide","profile":"cluster","rate":32},{"fixed":{"deadlineMiss":0.0508178,"first":13.3589286,"hardLate":0.0094994,"last":13.7034821,"late":0.0093287,"over":0,"peak":14,"pmLate":0.0097108,"spend":49.6245536,"waiting":16.77},"flex":{"deadlineMiss":0.0508178,"first":20.14875,"hardLate":0,"last":26.2721429,"late":0,"over":0.4633929,"peak":28,"pmLate":0,"spend":50.4846429,"waiting":7.5},"guard":{"deadlineMiss":0.0508178,"first":20.1466071,"hardLate":0.0001748,"last":26.2946429,"late":0.0000463,"over":0.4644643,"peak":28,"pmLate":0.000042,"spend":50.4813393,"waiting":7.53},"pattern":"day","profile":"evening","rate":32},{"fixed":{"deadlineMiss":0.0765187,"first":13.40375,"hardLate":0.011714,"last":13.7061607,"late":0.0099653,"over":0,"peak":14,"pmLate":0.0098229,"spend":49.5659821,"waiting":16.73},"flex":{"deadlineMiss":0.0765187,"first":20.8647321,"hardLate":0,"last":26.2549107,"late":0,"over":0.4676786,"peak":28,"pmLate":0,"spend":50.4208036,"waiting":7.37},"guard":{"deadlineMiss":0.0765187,"first":20.8536607,"hardLate":0.0002331,"last":26.295,"late":0.0000694,"over":0.4684821,"peak":28,"pmLate":0.0000701,"spend":50.4121429,"waiting":7.34},"pattern":"original","profile":"evening","rate":32},{"fixed":{"deadlineMiss":0.0511098,"first":17.6045536,"hardLate":0.0141617,"last":18.1669643,"late":0.0118403,"over":0,"peak":18.5,"pmLate":0.0130178,"spend":49.7866071,"waiting":14.38},"flex":{"deadlineMiss":0.0511098,"first":20.7700893,"hardLate":0,"last":26.3335714,"late":0,"over":0.5545238,"peak":28,"pmLate":0,"spend":50.4633929,"waiting":7.85},"guard":{"deadlineMiss":0.0511098,"first":20.7508929,"hardLate":0.0005828,"last":26.481875,"late":0.0003241,"over":0.5636905,"peak":28,"pmLate":0.0003783,"spend":50.4473214,"waiting":8.01},"pattern":"three","profile":"evening","rate":32},{"fixed":{"deadlineMiss":0.0353388,"first":13.3571429,"hardLate":0.0097325,"last":13.7034821,"late":0.0092477,"over":0,"peak":14,"pmLate":0.0090802,"spend":49.6789286,"waiting":16.36},"flex":{"deadlineMiss":0.0353388,"first":19.6015179,"hardLate":0,"last":26.1239286,"late":0,"over":0.4566071,"peak":28,"pmLate":0,"spend":50.58,"waiting":7.08},"guard":{"deadlineMiss":0.0353388,"first":19.5938393,"hardLate":0.0001748,"last":26.1666964,"late":0.0000579,"over":0.4580357,"peak":28,"pmLate":0.0000561,"spend":50.5724107,"waiting":7.03},"pattern":"wide","profile":"evening","rate":32},{"fixed":{"deadlineMiss":0.2518603,"first":13.5939286,"hardLate":0.001457,"last":11.5917857,"late":0.0018056,"over":0,"peak":14,"pmLate":0.0004639,"spend":51.2628571,"waiting":7.32},"flex":{"deadlineMiss":0.2518603,"first":24.7285714,"hardLate":0.0006411,"last":8.2410714,"late":0.0003356,"over":0.3119643,"peak":28,"pmLate":0.0000928,"spend":51.8882143,"waiting":7.05},"guard":{"deadlineMiss":0.2518603,"first":24.6386607,"hardLate":0.0005828,"last":11.7145536,"late":0.0006019,"over":0.3091071,"peak":28,"pmLate":0.0000928,"spend":51.7923214,"waiting":7.03},"pattern":"day","profile":"uniform","rate":32},{"fixed":{"deadlineMiss":0.3654837,"first":13.7380357,"hardLate":0.0024477,"last":10.4790179,"late":0.0031366,"over":0,"peak":14,"pmLate":0.0005567,"spend":50.5641071,"waiting":6.98},"flex":{"deadlineMiss":0.3654837,"first":26.8261607,"hardLate":0.0007576,"last":6.8421429,"late":0.000787,"over":0.2791964,"peak":28,"pmLate":0,"spend":51.3157143,"waiting":6.75},"guard":{"deadlineMiss":0.3654837,"first":26.7833036,"hardLate":0.001049,"last":10.6751786,"late":0.0018171,"over":0.2830357,"peak":28,"pmLate":0.0000928,"spend":51.1540179,"waiting":6.75},"pattern":"original","profile":"uniform","rate":32},{"fixed":{"deadlineMiss":0.2535776,"first":17.8267857,"hardLate":0.0026808,"last":15.9666071,"late":0.0031366,"over":0,"peak":18.5,"pmLate":0.0024123,"spend":50.9810714,"waiting":7.45},"flex":{"deadlineMiss":0.2535776,"first":24.5858929,"hardLate":0.0005245,"last":11.935,"late":0.000544,"over":0.3821429,"peak":28,"pmLate":0.0001856,"spend":51.47625,"waiting":6.82},"guard":{"deadlineMiss":0.2535776,"first":24.5095536,"hardLate":0.0006411,"last":16.0726786,"late":0.0010069,"over":0.4070238,"peak":28,"pmLate":0.0003711,"spend":51.36125,"waiting":6.96},"pattern":"three","profile":"uniform","rate":32},{"fixed":{"deadlineMiss":0.1740126,"first":13.4553571,"hardLate":0.0008159,"last":11.9832143,"late":0.0011227,"over":0,"peak":14,"pmLate":0.0002783,"spend":51.6692857,"waiting":4.74},"flex":{"deadlineMiss":0.1740126,"first":22.215,"hardLate":0.0002331,"last":8.4429464,"late":0.0001389,"over":0.3536607,"peak":28,"pmLate":0,"spend":52.306875,"waiting":4.11},"guard":{"deadlineMiss":0.1740126,"first":22.08625,"hardLate":0.0003497,"last":11.9634821,"late":0.0001968,"over":0.3298214,"peak":28,"pmLate":0.0001856,"spend":52.2366071,"waiting":4.19},"pattern":"wide","profile":"uniform","rate":32},{"fixed":{"deadlineMiss":0.0555284,"first":13.318125,"hardLate":0.234371,"last":13.7079464,"late":0.219784,"over":0,"peak":14,"pmLate":0.2340705,"spend":54.4541964,"waiting":30.49},"flex":{"deadlineMiss":0.0565068,"first":24.0780357,"hardLate":0.0864116,"last":7.8405357,"late":0.095535,"over":0.3677679,"peak":28,"pmLate":0.0912996,"spend":55.6979464,"waiting":28.33},"guard":{"deadlineMiss":0.055773,"first":24.1210714,"hardLate":0.1010343,"last":14.1691071,"late":0.111965,"over":0.3846429,"peak":28,"pmLate":0.1343935,"spend":55.6150893,"waiting":26.73},"pattern":"day","profile":"cluster","rate":36},{"fixed":{"deadlineMiss":0.0812133,"first":13.7301786,"hardLate":0.2090488,"last":13.6836607,"late":0.1941461,"over":0,"peak":14,"pmLate":0.1422385,"spend":54.6917857,"waiting":24.91},"flex":{"deadlineMiss":0.0819472,"first":26.9846429,"hardLate":0.1031742,"last":8.0890179,"late":0.1010082,"over":0.3533036,"peak":28,"pmLate":0.0509034,"spend":55.5888393,"waiting":21.13},"guard":{"deadlineMiss":0.0817025,"first":26.9857143,"hardLate":0.1103072,"last":14.1677679,"late":0.1144959,"over":0.3497321,"peak":28,"pmLate":0.0767101,"spend":55.545625,"waiting":20.69},"pattern":"original","profile":"cluster","rate":36},{"fixed":{"deadlineMiss":0.055773,"first":17.6830357,"hardLate":0.2853722,"last":18.25875,"late":0.2862243,"over":0,"peak":18.5,"pmLate":0.3172411,"spend":54.2119643,"waiting":32.99},"flex":{"deadlineMiss":0.0560176,"first":23.0600893,"hardLate":0.0852397,"last":11.3794643,"late":0.1000412,"over":0.4861905,"peak":28,"pmLate":0.1004934,"spend":55.5616964,"waiting":26.06},"guard":{"deadlineMiss":0.0560176,"first":23.0978571,"hardLate":0.1028175,"last":19.0610714,"late":0.1136008,"over":0.5663095,"peak":28,"pmLate":0.1389017,"spend":55.531875,"waiting":24.9},"pattern":"three","profile":"cluster","rate":36},{"fixed":{"deadlineMiss":0.0376712,"first":13.3116964,"hardLate":0.2248433,"last":13.729375,"late":0.2240844,"over":0,"peak":14,"pmLate":0.3183061,"spend":54.4529464,"waiting":28.38},"flex":{"deadlineMiss":0.0388943,"first":23.6085714,"hardLate":0.0740816,"last":6.8741964,"late":0.0933539,"over":0.369375,"peak":28,"pmLate":0.1184551,"spend":55.535625,"waiting":27.46},"guard":{"deadlineMiss":0.0379159,"first":23.4276786,"hardLate":0.083966,"last":13.8160714,"late":0.0992593,"over":0.3414286,"peak":28,"pmLate":0.1454687,"spend":55.5772321,"waiting":24.98},"pattern":"wide","profile":"cluster","rate":36},{"fixed":{"deadlineMiss":0.0570352,"first":13.3600893,"hardLate":0.2677434,"last":13.7567857,"late":0.2836214,"over":0,"peak":14,"pmLate":0.2795124,"spend":53.4916964,"waiting":41.43},"flex":{"deadlineMiss":0.0658291,"first":26.44,"hardLate":0.0770367,"last":12.6280357,"late":0.0917901,"over":0.3548214,"peak":28,"pmLate":0.0850152,"spend":54.8509821,"waiting":32.29},"guard":{"deadlineMiss":0.0570352,"first":26.4077679,"hardLate":0.1011362,"last":16.9563393,"late":0.1145679,"over":0.4064286,"peak":28,"pmLate":0.1121672,"spend":54.8022321,"waiting":30.1},"pattern":"day","profile":"evening","rate":36},{"fixed":{"deadlineMiss":0.0834171,"first":13.4134821,"hardLate":0.2646355,"last":13.75125,"late":0.2795988,"over":0,"peak":14,"pmLate":0.2690588,"spend":53.5308036,"waiting":40.95},"flex":{"deadlineMiss":0.0919598,"first":26.5355357,"hardLate":0.0774953,"last":12.923125,"late":0.0888169,"over":0.3579464,"peak":28,"pmLate":0.0781586,"spend":54.8604464,"waiting":31.72},"guard":{"deadlineMiss":0.0834171,"first":26.4985714,"hardLate":0.1001172,"last":17.1175893,"late":0.1129835,"over":0.4097321,"peak":28,"pmLate":0.106447,"spend":54.82125,"waiting":29.4},"pattern":"original","profile":"evening","rate":36},{"fixed":{"deadlineMiss":0.0572864,"first":17.7945536,"hardLate":0.2984154,"last":18.2684821,"late":0.315823,"over":0,"peak":18.5,"pmLate":0.3209397,"spend":53.6245536,"waiting":41.19},"flex":{"deadlineMiss":0.0590452,"first":26.5041071,"hardLate":0.0935446,"last":14.0622321,"late":0.1128704,"over":0.4327381,"peak":28,"pmLate":0.1102563,"spend":54.8110714,"waiting":32.82},"guard":{"deadlineMiss":0.0572864,"first":26.440625,"hardLate":0.1296683,"last":20.4253571,"late":0.1459465,"over":0.5607143,"peak":28,"pmLate":0.147687,"spend":54.7399107,"waiting":29.3},"pattern":"three","profile":"evening","rate":36},{"fixed":{"deadlineMiss":0.0386935,"first":13.3671429,"hardLate":0.2603556,"last":13.7557143,"late":0.2752675,"over":0,"peak":14,"pmLate":0.2672603,"spend":53.558125,"waiting":40.71},"flex":{"deadlineMiss":0.0464824,"first":26.3558929,"hardLate":0.0735212,"last":12.4889286,"late":0.0861626,"over":0.3524107,"peak":28,"pmLate":0.0789329,"spend":54.9200893,"waiting":31.99},"guard":{"deadlineMiss":0.0386935,"first":26.3165179,"hardLate":0.1008814,"last":16.8741964,"late":0.1141975,"over":0.4040179,"peak":28,"pmLate":0.1097067,"spend":54.8599107,"waiting":30.21},"pattern":"wide","profile":"evening","rate":36},{"fixed":{"deadlineMiss":0.2556021,"first":13.7149107,"hardLate":0.2007439,"last":13.5611607,"late":0.1843519,"over":0,"peak":14,"pmLate":0.1540234,"spend":54.6016964,"waiting":27.1},"flex":{"deadlineMiss":0.256587,"first":27.215,"hardLate":0.1067917,"last":7.2909821,"late":0.1119136,"over":0.3121429,"peak":28,"pmLate":0.0668916,"spend":55.3558036,"waiting":24.44},"guard":{"deadlineMiss":0.2558483,"first":27.1835714,"hardLate":0.1082692,"last":13.8232143,"late":0.113858,"over":0.3311607,"peak":28,"pmLate":0.0854863,"spend":55.2933036,"waiting":22.76},"pattern":"day","profile":"uniform","rate":36},{"fixed":{"deadlineMiss":0.3848806,"first":13.7425893,"hardLate":0.2136343,"last":13.4059821,"late":0.1963374,"over":0,"peak":14,"pmLate":0.1370742,"spend":54.5457143,"waiting":25.9},"flex":{"deadlineMiss":0.3858656,"first":27.5701786,"hardLate":0.1214653,"last":7.0225,"late":0.1239198,"over":0.3026786,"peak":28,"pmLate":0.0585815,"spend":55.2458929,"waiting":22.14},"guard":{"deadlineMiss":0.3848806,"first":27.5610714,"hardLate":0.1209558,"last":13.6053571,"late":0.1272634,"over":0.3183929,"peak":28,"pmLate":0.0712523,"spend":55.1725,"waiting":21.07},"pattern":"original","profile":"uniform","rate":36},{"fixed":{"deadlineMiss":0.2573258,"first":18.1732143,"hardLate":0.233403,"last":18.1009821,"late":0.227572,"over":0,"peak":18.5,"pmLate":0.2332565,"spend":54.4450893,"waiting":30.15},"flex":{"deadlineMiss":0.2573258,"first":27.1746429,"hardLate":0.1135171,"last":10.1382143,"late":0.123323,"over":0.4133333,"peak":28,"pmLate":0.106467,"spend":55.2894643,"waiting":24.49},"guard":{"deadlineMiss":0.2573258,"first":27.1545536,"hardLate":0.1131095,"last":18.5452679,"late":0.1268621,"over":0.5061905,"peak":28,"pmLate":0.123663,"spend":55.2321429,"waiting":23.23},"pattern":"three","profile":"uniform","rate":36},{"fixed":{"deadlineMiss":0.1667077,"first":13.7154464,"hardLate":0.1964641,"last":13.6283929,"late":0.1799486,"over":0,"peak":14,"pmLate":0.1659536,"spend":54.7435714,"waiting":25},"flex":{"deadlineMiss":0.166954,"first":27.0110714,"hardLate":0.1010343,"last":7.1341071,"late":0.103323,"over":0.3216964,"peak":28,"pmLate":0.0727333,"spend":55.5079464,"waiting":22.91},"guard":{"deadlineMiss":0.1674464,"first":26.9436607,"hardLate":0.1012381,"last":13.8555357,"late":0.1073148,"over":0.3275893,"peak":28,"pmLate":0.0871318,"spend":55.4692857,"waiting":21.58},"pattern":"wide","profile":"uniform","rate":36},{"fixed":{"deadlineMiss":0.0510185,"first":13.3552679,"hardLate":0.8839006,"last":13.708125,"late":0.8803009,"over":0,"peak":14,"pmLate":0.8925947,"spend":54.4648214,"waiting":349.55},"flex":{"deadlineMiss":0.055056,"first":26.7166964,"hardLate":0.8410153,"last":7.0891964,"late":0.8436806,"over":0.3914286,"peak":28,"pmLate":0.8585813,"spend":55.7790179,"waiting":331.7},"guard":{"deadlineMiss":0.0545054,"first":26.7222321,"hardLate":0.8490515,"last":14.0389286,"late":0.8514429,"over":0.3664286,"peak":28,"pmLate":0.8717163,"spend":55.7675893,"waiting":331.52},"pattern":"day","profile":"cluster","rate":48},{"fixed":{"deadlineMiss":0.0752432,"first":13.6323214,"hardLate":0.877719,"last":13.7163393,"late":0.8769907,"over":0,"peak":14,"pmLate":0.8787198,"spend":54.7394643,"waiting":343.62},"flex":{"deadlineMiss":0.0794641,"first":27.5275893,"hardLate":0.8586717,"last":7.0758036,"late":0.8610494,"over":0.3865179,"peak":28,"pmLate":0.860722,"spend":55.7694643,"waiting":329.72},"guard":{"deadlineMiss":0.0781795,"first":27.5225893,"hardLate":0.8642738,"last":14.0461607,"late":0.8652932,"over":0.3659821,"peak":28,"pmLate":0.8724298,"spend":55.7684821,"waiting":329.01},"pattern":"original","profile":"cluster","rate":48},{"fixed":{"deadlineMiss":0.0515691,"first":17.7578571,"hardLate":0.8964571,"last":18.2478571,"late":0.8892978,"over":0,"peak":18.5,"pmLate":0.9036418,"spend":54.2763393,"waiting":355.09},"flex":{"deadlineMiss":0.0519361,"first":26.70625,"hardLate":0.8456902,"last":9.9897321,"late":0.8487963,"over":0.494881,"peak":28,"pmLate":0.861092,"spend":55.7540179,"waiting":331.83},"guard":{"deadlineMiss":0.0530373,"first":26.6995536,"hardLate":0.8543446,"last":18.8653571,"late":0.8528549,"over":0.55,"peak":28,"pmLate":0.8758127,"spend":55.7572321,"waiting":331.75},"pattern":"three","profile":"cluster","rate":48},{"fixed":{"deadlineMiss":0.0363369,"first":13.3450893,"hardLate":0.8857165,"last":13.7133929,"late":0.8849537,"over":0,"peak":14,"pmLate":0.9096411,"spend":54.4670536,"waiting":348.85},"flex":{"deadlineMiss":0.0401909,"first":26.7114286,"hardLate":0.8408222,"last":7.0150893,"late":0.845733,"over":0.3913393,"peak":28,"pmLate":0.8674613,"spend":55.7586607,"waiting":331.28},"guard":{"deadlineMiss":0.0401909,"first":26.7092857,"hardLate":0.8479697,"last":14.0184821,"late":0.8518827,"over":0.3600893,"peak":28,"pmLate":0.876632,"spend":55.7559821,"waiting":331.43},"pattern":"wide","profile":"cluster","rate":48},{"fixed":{"deadlineMiss":0.0531674,"first":13.346875,"hardLate":0.8913186,"last":13.7623214,"late":0.8934028,"over":0,"peak":14,"pmLate":0.8942517,"spend":53.5457143,"waiting":366.06},"flex":{"deadlineMiss":0.0850302,"first":26.8386607,"hardLate":0.8488197,"last":7.9709821,"late":0.8536497,"over":0.4132143,"peak":28,"pmLate":0.8545681,"spend":55.1499107,"waiting":340.84},"guard":{"deadlineMiss":0.0531674,"first":26.8291071,"hardLate":0.8601399,"last":14.56,"late":0.8643441,"over":0.3382143,"peak":28,"pmLate":0.8667957,"spend":55.1470536,"waiting":340.62},"pattern":"day","profile":"evening","rate":48},{"fixed":{"deadlineMiss":0.0780543,"first":13.4054464,"hardLate":0.89128,"last":13.7595536,"late":0.8933333,"over":0,"peak":14,"pmLate":0.8935599,"spend":53.5658929,"waiting":365.79},"flex":{"deadlineMiss":0.1106712,"first":26.9029464,"hardLate":0.8488583,"last":7.9848214,"late":0.8542361,"over":0.4114286,"peak":28,"pmLate":0.8539511,"spend":55.1833036,"waiting":340.48},"guard":{"deadlineMiss":0.0778658,"first":26.8949107,"hardLate":0.8608353,"last":14.5595536,"late":0.8645988,"over":0.33625,"peak":28,"pmLate":0.8653841,"spend":55.1767857,"waiting":339.63},"pattern":"original","profile":"evening","rate":48},{"fixed":{"deadlineMiss":0.0531674,"first":17.7599107,"hardLate":0.8942549,"last":18.2772321,"late":0.8938426,"over":0,"peak":18.5,"pmLate":0.8971216,"spend":53.7269643,"waiting":365.17},"flex":{"deadlineMiss":0.0618401,"first":26.8326786,"hardLate":0.8545764,"last":10.2849107,"late":0.8583873,"over":0.5077381,"peak":28,"pmLate":0.8602145,"spend":55.090625,"waiting":342.59},"guard":{"deadlineMiss":0.0529789,"first":26.8341071,"hardLate":0.8719623,"last":18.9966071,"late":0.873017,"over":0.4982143,"peak":28,"pmLate":0.8765647,"spend":55.0940179,"waiting":341.84},"pattern":"three","profile":"evening","rate":48},{"fixed":{"deadlineMiss":0.0380845,"first":13.3347321,"hardLate":0.8917436,"last":13.7697321,"late":0.8917052,"over":0,"peak":14,"pmLate":0.8922418,"spend":53.5816964,"waiting":365.18},"flex":{"deadlineMiss":0.0723982,"first":26.8336607,"hardLate":0.8468879,"last":7.9741071,"late":0.8523611,"over":0.411875,"peak":28,"pmLate":0.8529508,"spend":55.2072321,"waiting":339.74},"guard":{"deadlineMiss":0.0378959,"first":26.8215179,"hardLate":0.8587876,"last":14.5583929,"late":0.8628318,"over":0.3372321,"peak":28,"pmLate":0.8647951,"spend":55.2003571,"waiting":339.97},"pattern":"wide","profile":"evening","rate":48},{"fixed":{"deadlineMiss":0.2567043,"first":13.729375,"hardLate":0.8725418,"last":13.6823214,"late":0.8694522,"over":0,"peak":14,"pmLate":0.8730721,"spend":54.7250893,"waiting":343.4},"flex":{"deadlineMiss":0.2581838,"first":27.5885714,"hardLate":0.854615,"last":7.0541071,"late":0.8555787,"over":0.3707143,"peak":28,"pmLate":0.8572139,"spend":55.7441964,"waiting":329.94},"guard":{"deadlineMiss":0.2578139,"first":27.5898214,"hardLate":0.8579763,"last":14.0380357,"late":0.8593673,"over":0.3724107,"peak":28,"pmLate":0.8666045,"spend":55.7522321,"waiting":329.32},"pattern":"day","profile":"uniform","rate":48},{"fixed":{"deadlineMiss":0.3841317,"first":13.7436607,"hardLate":0.8762508,"last":13.6729464,"late":0.8721836,"over":0,"peak":14,"pmLate":0.8738184,"spend":54.7130357,"waiting":343.08},"flex":{"deadlineMiss":0.3850564,"first":27.7094643,"hardLate":0.8629989,"last":7.0202679,"late":0.8621142,"over":0.3696429,"peak":28,"pmLate":0.8541667,"spend":55.7423214,"waiting":328.9},"guard":{"deadlineMiss":0.3843166,"first":27.7101786,"hardLate":0.8641966,"last":14.0244643,"late":0.865,"over":0.3692857,"peak":28,"pmLate":0.8677861,"spend":55.7400893,"waiting":328.25},"pattern":"original","profile":"uniform","rate":48},{"fixed":{"deadlineMiss":0.2594785,"first":18.2534821,"hardLate":0.87231,"last":18.2214286,"late":0.8701543,"over":0,"peak":18.5,"pmLate":0.8793532,"spend":54.7072321,"waiting":346.23},"flex":{"deadlineMiss":0.2598483,"first":27.5997321,"hardLate":0.8571649,"last":9.6045536,"late":0.8558565,"over":0.4588095,"peak":28,"pmLate":0.8607587,"spend":55.7320536,"waiting":331.06},"guard":{"deadlineMiss":0.2596634,"first":27.601875,"hardLate":0.8594058,"last":18.7233929,"late":0.8602006,"over":0.5528571,"peak":28,"pmLate":0.8746891,"spend":55.7394643,"waiting":330.3},"pattern":"three","profile":"uniform","rate":48},{"fixed":{"deadlineMiss":0.1747734,"first":13.7216071,"hardLate":0.8757872,"last":13.6911607,"late":0.8723302,"over":0,"peak":14,"pmLate":0.8778607,"spend":54.7548214,"waiting":342.99},"flex":{"deadlineMiss":0.176253,"first":27.588125,"hardLate":0.8572808,"last":7.0297321,"late":0.8574306,"over":0.3676786,"peak":28,"pmLate":0.8608831,"spend":55.7603571,"waiting":329.63},"guard":{"deadlineMiss":0.1755132,"first":27.5774107,"hardLate":0.8602558,"last":14.0474107,"late":0.8618364,"over":0.3738393,"peak":28,"pmLate":0.8710821,"spend":55.7657143,"waiting":328.77},"pattern":"wide","profile":"uniform","rate":48}],"focus":[{"answered":5.925,"bounded":0,"gains":9.825,"gap":10800,"layout":"linked","n":10,"policy":"fifo","warnings":0},{"answered":5.955,"bounded":0,"gains":9.945,"gap":10800,"layout":"linked","n":10,"policy":"joint","warnings":0},{"answered":5.955,"bounded":0,"gains":9.94,"gap":10800,"layout":"linked","n":10,"policy":"steady","warnings":0},{"answered":5.925,"bounded":0,"gains":9.825,"gap":54000,"layout":"linked","n":10,"policy":"fifo","warnings":0},{"answered":5.955,"bounded":0,"gains":9.945,"gap":54000,"layout":"linked","n":10,"policy":"joint","warnings":0},{"answered":5.955,"bounded":0,"gains":9.905,"gap":54000,"layout":"linked","n":10,"policy":"steady","warnings":0},{"answered":5.925,"bounded":0,"gains":9.855,"gap":10800,"layout":"shared","n":10,"policy":"fifo","warnings":0},{"answered":5.955,"bounded":0,"gains":9.955,"gap":10800,"layout":"shared","n":10,"policy":"joint","warnings":0},{"answered":5.955,"bounded":0,"gains":9.93,"gap":10800,"layout":"shared","n":10,"policy":"steady","warnings":0},{"answered":5.925,"bounded":0,"gains":9.855,"gap":54000,"layout":"shared","n":10,"policy":"fifo","warnings":0},{"answered":5.955,"bounded":0,"gains":9.955,"gap":54000,"layout":"shared","n":10,"policy":"joint","warnings":0},{"answered":5.955,"bounded":0,"gains":9.92,"gap":54000,"layout":"shared","n":10,"policy":"steady","warnings":0},{"answered":5.925,"bounded":0,"gains":9.875,"gap":10800,"layout":"single","n":10,"policy":"fifo","warnings":0},{"answered":5.955,"bounded":0,"gains":9.955,"gap":10800,"layout":"single","n":10,"policy":"joint","warnings":0},{"answered":5.955,"bounded":0,"gains":9.945,"gap":10800,"layout":"single","n":10,"policy":"steady","warnings":0},{"answered":5.925,"bounded":0,"gains":9.875,"gap":54000,"layout":"single","n":10,"policy":"fifo","warnings":0},{"answered":5.955,"bounded":0,"gains":9.955,"gap":54000,"layout":"single","n":10,"policy":"joint","warnings":0},{"answered":5.955,"bounded":0,"gains":9.935,"gap":54000,"layout":"single","n":10,"policy":"steady","warnings":0},{"answered":7.82,"bounded":0,"gains":8.765,"gap":10800,"layout":"linked","n":30,"policy":"fifo","warnings":0},{"answered":10.77,"bounded":0.655,"gains":16.31,"gap":10800,"layout":"linked","n":30,"policy":"joint","warnings":0},{"answered":9.655,"bounded":0.415,"gains":13.26,"gap":10800,"layout":"linked","n":30,"policy":"steady","warnings":0.02},{"answered":7.82,"bounded":0,"gains":8.765,"gap":54000,"layout":"linked","n":30,"policy":"fifo","warnings":0},{"answered":10.77,"bounded":0.655,"gains":16.31,"gap":54000,"layout":"linked","n":30,"policy":"joint","warnings":0},{"answered":8.115,"bounded":0.01,"gains":9.025,"gap":54000,"layout":"linked","n":30,"policy":"steady","warnings":0.02},{"answered":7.82,"bounded":0,"gains":9.065,"gap":10800,"layout":"shared","n":30,"policy":"fifo","warnings":0},{"answered":10.52,"bounded":0.445,"gains":18.955,"gap":10800,"layout":"shared","n":30,"policy":"joint","warnings":0},{"answered":9.53,"bounded":0.285,"gains":14.84,"gap":10800,"layout":"shared","n":30,"policy":"steady","warnings":0.02},{"answered":7.82,"bounded":0,"gains":9.065,"gap":54000,"layout":"shared","n":30,"policy":"fifo","warnings":0},{"answered":10.52,"bounded":0.445,"gains":18.955,"gap":54000,"layout":"shared","n":30,"policy":"joint","warnings":0},{"answered":8.11,"bounded":0.01,"gains":9.47,"gap":54000,"layout":"shared","n":30,"policy":"steady","warnings":0.02},{"answered":7.82,"bounded":0,"gains":13.105,"gap":10800,"layout":"single","n":30,"policy":"fifo","warnings":0},{"answered":11.035,"bounded":0,"gains":19.67,"gap":10800,"layout":"single","n":30,"policy":"joint","warnings":0},{"answered":9.82,"bounded":0,"gains":17.14,"gap":10800,"layout":"single","n":30,"policy":"steady","warnings":0.02},{"answered":7.82,"bounded":0,"gains":13.105,"gap":54000,"layout":"single","n":30,"policy":"fifo","warnings":0},{"answered":11.035,"bounded":0,"gains":19.67,"gap":54000,"layout":"single","n":30,"policy":"joint","warnings":0},{"answered":8.115,"bounded":0,"gains":13.595,"gap":54000,"layout":"single","n":30,"policy":"steady","warnings":0.02},{"answered":8.045,"bounded":0,"gains":7.745,"gap":10800,"layout":"linked","n":50,"policy":"fifo","warnings":0},{"answered":11.72,"bounded":0.955,"gains":16.365,"gap":10800,"layout":"linked","n":50,"policy":"joint","warnings":0},{"answered":9.84,"bounded":0.345,"gains":11.505,"gap":10800,"layout":"linked","n":50,"policy":"steady","warnings":0.085},{"answered":8.045,"bounded":0,"gains":7.745,"gap":54000,"layout":"linked","n":50,"policy":"fifo","warnings":0},{"answered":11.72,"bounded":0.955,"gains":16.365,"gap":54000,"layout":"linked","n":50,"policy":"joint","warnings":0},{"answered":8.52,"bounded":0,"gains":8.345,"gap":54000,"layout":"linked","n":50,"policy":"steady","warnings":0.085},{"answered":8.045,"bounded":0,"gains":8.075,"gap":10800,"layout":"shared","n":50,"policy":"fifo","warnings":0},{"answered":11.17,"bounded":0.94,"gains":19.995,"gap":10800,"layout":"shared","n":50,"policy":"joint","warnings":0},{"answered":9.6,"bounded":0.35,"gains":13.36,"gap":10800,"layout":"shared","n":50,"policy":"steady","warnings":0.085},{"answered":8.045,"bounded":0,"gains":8.075,"gap":54000,"layout":"shared","n":50,"policy":"fifo","warnings":0},{"answered":11.17,"bounded":0.94,"gains":19.995,"gap":54000,"layout":"shared","n":50,"policy":"joint","warnings":0},{"answered":8.52,"bounded":0,"gains":8.86,"gap":54000,"layout":"shared","n":50,"policy":"steady","warnings":0.085},{"answered":8.045,"bounded":0,"gains":13.595,"gap":10800,"layout":"single","n":50,"policy":"fifo","warnings":0},{"answered":12.61,"bounded":0,"gains":22.15,"gap":10800,"layout":"single","n":50,"policy":"joint","warnings":0},{"answered":10.16,"bounded":0,"gains":17.595,"gap":10800,"layout":"single","n":50,"policy":"steady","warnings":0.085},{"answered":8.045,"bounded":0,"gains":13.595,"gap":54000,"layout":"single","n":50,"policy":"fifo","warnings":0},{"answered":12.61,"bounded":0,"gains":22.15,"gap":54000,"layout":"single","n":50,"policy":"joint","warnings":0},{"answered":8.52,"bounded":0,"gains":14.44,"gap":54000,"layout":"single","n":50,"policy":"steady","warnings":0.085},{"answered":8.035,"bounded":0,"gains":6.935,"gap":10800,"layout":"linked","n":100,"policy":"fifo","warnings":0.105},{"answered":10.9,"bounded":0.895,"gains":14.425,"gap":10800,"layout":"linked","n":100,"policy":"joint","warnings":0.105},{"answered":9.01,"bounded":0.125,"gains":8.58,"gap":10800,"layout":"linked","n":100,"policy":"steady","warnings":0.655},{"answered":8.035,"bounded":0,"gains":6.935,"gap":54000,"layout":"linked","n":100,"policy":"fifo","warnings":0.105},{"answered":10.9,"bounded":0.895,"gains":14.425,"gap":54000,"layout":"linked","n":100,"policy":"joint","warnings":0.105},{"answered":8.33,"bounded":0,"gains":7.135,"gap":54000,"layout":"linked","n":100,"policy":"steady","warnings":0.655},{"answered":8.035,"bounded":0,"gains":7.025,"gap":10800,"layout":"shared","n":100,"policy":"fifo","warnings":0.105},{"answered":10.74,"bounded":0.915,"gains":16.215,"gap":10800,"layout":"shared","n":100,"policy":"joint","warnings":0.105},{"answered":8.935,"bounded":0.125,"gains":9.125,"gap":10800,"layout":"shared","n":100,"policy":"steady","warnings":0.655},{"answered":8.035,"bounded":0,"gains":7.025,"gap":54000,"layout":"shared","n":100,"policy":"fifo","warnings":0.105},{"answered":10.74,"bounded":0.915,"gains":16.215,"gap":54000,"layout":"shared","n":100,"policy":"joint","warnings":0.105},{"answered":8.33,"bounded":0,"gains":7.305,"gap":54000,"layout":"shared","n":100,"policy":"steady","warnings":0.655},{"answered":8.035,"bounded":0,"gains":13.415,"gap":10800,"layout":"single","n":100,"policy":"fifo","warnings":0.105},{"answered":11.79,"bounded":0,"gains":21.93,"gap":10800,"layout":"single","n":100,"policy":"joint","warnings":0.105},{"answered":9.155,"bounded":0,"gains":15.69,"gap":10800,"layout":"single","n":100,"policy":"steady","warnings":0.655},{"answered":8.035,"bounded":0,"gains":13.415,"gap":54000,"layout":"single","n":100,"policy":"fifo","warnings":0.105},{"answered":11.79,"bounded":0,"gains":21.93,"gap":54000,"layout":"single","n":100,"policy":"joint","warnings":0.105},{"answered":8.33,"bounded":0,"gains":13.84,"gap":54000,"layout":"single","n":100,"policy":"steady","warnings":0.655}],"frontier":[{"agents":50,"first":{"bounded":191,"largest_gap":3,"mean_seconds":823.2,"total":3292,"verified":90,"warnings":3},"n":200,"optimal":3455,"second":{"bounded":6,"largest_gap":0,"mean_seconds":827.175,"total":3455,"verified":200,"warnings":3}},{"agents":100,"first":{"bounded":173,"largest_gap":5,"mean_seconds":828.825,"total":2889,"verified":94,"warnings":31},"n":200,"optimal":3064,"second":{"bounded":41,"largest_gap":1,"mean_seconds":832.425,"total":3063,"verified":199,"warnings":31}}],"gaps":[{"continuousMiss":5402,"day":6929,"dayMiss":125,"deadlines":14982,"hours":"11-14-17-20","impossible":5507,"miss":5519,"zeroMiss":5487},{"continuousMiss":3584,"day":6929,"dayMiss":125,"deadlines":14982,"hours":"8-12-16-20","impossible":3689,"miss":3698,"zeroMiss":3673},{"continuousMiss":2411,"day":6929,"dayMiss":0,"deadlines":14982,"hours":"8-13-18-22","impossible":2531,"miss":2537,"zeroMiss":2515},{"continuousMiss":0,"day":6929,"dayMiss":31,"deadlines":14982,"hours":"6-12-18-24","impossible":66,"miss":66,"zeroMiss":0}],"oracle":{"joint":3287,"maximum":3464,"n":200,"same":82},"runs":[{"den":54000,"hard":10729,"hardLate":0,"hardLate_events":0,"late":0,"late_events":0,"maxHours":15.162436111111111,"policy":"fifo","rate":20,"rep":100,"seconds":840,"waiting":3.45,"workMins":35.68026785714286,"worst":17.137777777777778},{"den":54000,"hard":10729,"hardLate":0,"hardLate_events":0,"late":0,"late_events":0,"maxHours":18.390525,"policy":"joint","rate":20,"rep":100,"seconds":840,"waiting":3.45,"workMins":33.11883928571429,"worst":20.941666666666666},{"den":54000,"hard":10729,"hardLate":0,"hardLate_events":0,"late":0,"late_events":0,"maxHours":17.669797222222222,"policy":"steady","rate":20,"rep":100,"seconds":840,"waiting":3.45,"workMins":32.67205357142857,"worst":20.067222222222224},{"den":75600,"hard":15175,"hardLate":0.0013179571663920922,"hardLate_events":20,"late":0.000582010582010582,"late_events":44,"maxHours":21.389416666666666,"policy":"fifo","rate":28,"rep":100,"seconds":840,"waiting":5.94,"workMins":50.32892857142857,"worst":28.439166666666665},{"den":75600,"hard":15175,"hardLate":0.012257001647446458,"hardLate_events":186,"late":0.0027645502645502647,"late_events":209,"maxHours":27.495558333333335,"policy":"joint","rate":28,"rep":100,"seconds":840,"waiting":5.01,"workMins":46.074910714285714,"worst":37.52333333333333},{"den":75600,"hard":15175,"hardLate":0.00039538714991762766,"hardLate_events":6,"late":0.0002513227513227513,"late_events":19,"maxHours":20.84085,"policy":"steady","rate":28,"rep":100,"seconds":840,"waiting":4.97,"workMins":45.005892857142854,"worst":35.08083333333333},{"den":86400,"hard":17178,"hardLate":0.5221795319594831,"hardLate_events":8970,"late":0.48020833333333335,"late_events":41490,"maxHours":48.356975000000006,"policy":"fifo","rate":32,"rep":100,"seconds":840,"waiting":47.09,"workMins":54.61767857142857,"worst":69.19944444444444},{"den":86400,"hard":17178,"hardLate":0.1687041564792176,"hardLate_events":2898,"late":0.04065972222222222,"late_events":3513,"maxHours":35.72723055555556,"policy":"joint","rate":32,"rep":100,"seconds":840,"waiting":8.16,"workMins":52.10321428571429,"worst":41.51555555555556},{"den":86400,"hard":17178,"hardLate":0.002619629758994062,"hardLate_events":45,"late":0.0029861111111111113,"late_events":258,"maxHours":25.918869444444443,"policy":"steady","rate":32,"rep":100,"seconds":840,"waiting":6.4,"workMins":50.61017857142857,"worst":38.1925},{"den":86400,"hard":17178,"hardLate":0,"hardLate_events":0,"late":0.00006944444444444444,"late_events":6,"maxHours":20.289808333333333,"policy":"steady","rate":32,"rep":100,"seconds":960,"waiting":5.64,"workMins":51.174196428571435,"worst":30.76638888888889},{"den":86400,"hard":17178,"hardLate":0,"hardLate_events":0,"late":0,"late_events":0,"maxHours":18.83038611111111,"policy":"steady","rate":32,"rep":100,"seconds":1080,"waiting":5.63,"workMins":51.31107142857143,"worst":22.727222222222224},{"den":86400,"hard":17178,"hardLate":0,"hardLate_events":0,"late":0,"late_events":0,"maxHours":18.115275,"policy":"steady","rate":32,"rep":100,"seconds":1200,"waiting":5.68,"workMins":51.42232142857143,"worst":20.343055555555555},{"den":86400,"hard":17178,"hardLate":0,"hardLate_events":0,"late":0,"late_events":0,"maxHours":17.768694444444446,"policy":"steady","rate":32,"rep":100,"seconds":1320,"waiting":5.72,"workMins":51.51607142857143,"worst":20.435833333333335},{"den":86400,"hard":17178,"hardLate":0,"hardLate_events":0,"late":0,"late_events":0,"maxHours":17.548877777777776,"policy":"steady","rate":32,"rep":100,"seconds":1440,"waiting":5.76,"workMins":51.58875,"worst":19.747222222222224},{"den":97200,"hard":19563,"hardLate":0.8181260542861525,"hardLate_events":16005,"late":0.8047119341563786,"late_events":78218,"maxHours":116.23075833333334,"policy":"fifo","rate":36,"rep":100,"seconds":840,"waiting":155.77,"workMins":55.01348214285715,"worst":138.15194444444444},{"den":97200,"hard":19563,"hardLate":0.835710269386086,"hardLate_events":16349,"late":0.6930761316872428,"late_events":67367,"maxHours":99.5663,"policy":"joint","rate":36,"rep":100,"seconds":840,"waiting":132.61,"workMins":54.776696428571434,"worst":129.44333333333333},{"den":97200,"hard":19563,"hardLate":0.20947707406839441,"hardLate_events":4098,"late":0.19762345679012347,"late_events":19209,"maxHours":42.60075,"policy":"steady","rate":36,"rep":100,"seconds":840,"waiting":26.9,"workMins":54.50705357142857,"worst":62.764722222222225},{"den":97200,"hard":19563,"hardLate":0.0009201042784848949,"hardLate_events":18,"late":0.0014300411522633744,"late_events":139,"maxHours":24.380244444444443,"policy":"steady","rate":36,"rep":100,"seconds":960,"waiting":7.2,"workMins":57.146875,"worst":32.6275},{"den":97200,"hard":19563,"hardLate":0.00005111690436027194,"hardLate_events":1,"late":0.0000411522633744856,"late_events":4,"maxHours":20.006766666666667,"policy":"steady","rate":36,"rep":100,"seconds":1080,"waiting":6.42,"workMins":57.518482142857145,"worst":28.081666666666667},{"den":97200,"hard":19563,"hardLate":0,"hardLate_events":0,"late":0,"late_events":0,"maxHours":18.947533333333332,"policy":"steady","rate":36,"rep":100,"seconds":1200,"waiting":6.46,"workMins":57.677142857142854,"worst":20.64388888888889},{"den":97200,"hard":19563,"hardLate":0,"hardLate_events":0,"late":0,"late_events":0,"maxHours":18.195836111111113,"policy":"steady","rate":36,"rep":100,"seconds":1320,"waiting":6.47,"workMins":57.84491071428572,"worst":20.445555555555554},{"den":97200,"hard":19563,"hardLate":0,"hardLate_events":0,"late":0,"late_events":0,"maxHours":17.89360277777778,"policy":"steady","rate":36,"rep":100,"seconds":1440,"waiting":6.5,"workMins":57.92258928571428,"worst":20.45611111111111},{"den":129600,"hard":26026,"hardLate":0.9127026819334512,"hardLate_events":23754,"late":0.9089043209876543,"late_events":117794,"maxHours":256.49314166666665,"policy":"fifo","rate":48,"rep":100,"seconds":840,"waiting":487.18,"workMins":55.18776785714285,"worst":269.9575},{"den":129600,"hard":26026,"hardLate":0.9371013601782833,"hardLate_events":24389,"late":0.8947376543209876,"late_events":115958,"maxHours":252.02998055555557,"policy":"joint","rate":48,"rep":100,"seconds":840,"waiting":478.41,"workMins":55.15705357142857,"worst":268.6172222222222},{"den":129600,"hard":26026,"hardLate":0.8779297625451472,"hardLate_events":22849,"late":0.8756095679012346,"late_events":113479,"maxHours":191.44394444444447,"policy":"steady","rate":48,"rep":100,"seconds":840,"waiting":342.81,"workMins":54.71089285714285,"worst":207.4011111111111},{"den":129600,"hard":26026,"hardLate":0.8060016906170753,"hardLate_events":20977,"late":0.800378086419753,"late_events":103729,"maxHours":119.19087499999999,"policy":"steady","rate":48,"rep":100,"seconds":960,"waiting":197.42,"workMins":62.653928571428565,"worst":139.9802777777778},{"den":129600,"hard":26026,"hardLate":0.36943825405363867,"hardLate_events":9615,"late":0.3570833333333333,"late_events":46278,"maxHours":50.13396111111111,"policy":"steady","rate":48,"rep":100,"seconds":1080,"waiting":52.44,"workMins":70.79482142857142,"worst":64.44222222222223},{"den":129600,"hard":26026,"hardLate":0.001421655267809114,"hardLate_events":37,"late":0.00216820987654321,"late_events":281,"maxHours":25.863969444444443,"policy":"steady","rate":48,"rep":100,"seconds":1200,"waiting":10.34,"workMins":74.92598214285715,"worst":34.7725},{"den":129600,"hard":26026,"hardLate":0,"hardLate_events":0,"late":0.00008487654320987654,"late_events":11,"maxHours":21.365225,"policy":"steady","rate":48,"rep":100,"seconds":1320,"waiting":8.72,"workMins":75.62107142857143,"worst":30.535},{"den":129600,"hard":26026,"hardLate":0,"hardLate_events":0,"late":0,"late_events":0,"maxHours":19.763505555555554,"policy":"steady","rate":48,"rep":100,"seconds":1440,"waiting":8.59,"workMins":75.85616071428572,"worst":22.604444444444443}],"slots":[{"bounded":0,"density":4.73,"fifo":3.48,"heuristic":3.745,"joint":5.17,"layout":"linked","n":10,"reps":200,"seconds":300},{"bounded":0,"density":9.885,"fifo":9.765,"heuristic":9.885,"joint":9.915,"layout":"linked","n":10,"reps":200,"seconds":840},{"bounded":0,"density":5.39,"fifo":3.64,"heuristic":4.61,"joint":5.685,"layout":"shared","n":10,"reps":200,"seconds":300},{"bounded":0,"density":9.915,"fifo":9.79,"heuristic":9.935,"joint":9.94,"layout":"shared","n":10,"reps":200,"seconds":840},{"bounded":0,"density":6.01,"fifo":4.92,"heuristic":5.205,"joint":6.205,"layout":"single","n":10,"reps":200,"seconds":300},{"bounded":0,"density":9.92,"fifo":9.87,"heuristic":9.92,"joint":9.94,"layout":"single","n":10,"reps":200,"seconds":840},{"bounded":0.46,"density":4.265,"fifo":2.89,"heuristic":2.87,"joint":5.175,"layout":"linked","n":30,"reps":200,"seconds":300},{"bounded":0.69,"density":15.375,"fifo":8.92,"heuristic":10.95,"joint":16.53,"layout":"linked","n":30,"reps":200,"seconds":840},{"bounded":0.285,"density":5.43,"fifo":3,"heuristic":3.125,"joint":6.085,"layout":"shared","n":30,"reps":200,"seconds":300},{"bounded":0.4,"density":18.175,"fifo":9.4,"heuristic":13.85,"joint":19.085,"layout":"shared","n":30,"reps":200,"seconds":840},{"bounded":0,"density":7.485,"fifo":5.19,"heuristic":5.255,"joint":7.68,"layout":"single","n":30,"reps":200,"seconds":300},{"bounded":0,"density":19.185,"fifo":13.265,"heuristic":14.565,"joint":19.765,"layout":"single","n":30,"reps":200,"seconds":840},{"bounded":0.455,"density":3.58,"fifo":2.67,"heuristic":2.54,"joint":4.535,"layout":"linked","n":50,"reps":200,"seconds":300},{"bounded":0.97,"density":14.43,"fifo":7.72,"heuristic":8.505,"joint":16.435,"layout":"linked","n":50,"reps":200,"seconds":840},{"bounded":0.465,"density":4.38,"fifo":2.725,"heuristic":2.765,"joint":4.965,"layout":"shared","n":50,"reps":200,"seconds":300},{"bounded":0.97,"density":18.895,"fifo":7.855,"heuristic":9.225,"joint":20.1,"layout":"shared","n":50,"reps":200,"seconds":840},{"bounded":0,"density":7.215,"fifo":5.48,"heuristic":5.35,"joint":7.35,"layout":"single","n":50,"reps":200,"seconds":300},{"bounded":0,"density":21.905,"fifo":13.56,"heuristic":14.46,"joint":22.265,"layout":"single","n":50,"reps":200,"seconds":840},{"bounded":0.21,"density":3.195,"fifo":2.66,"heuristic":2.755,"joint":3.745,"layout":"linked","n":100,"reps":200,"seconds":300},{"bounded":0.905,"density":11.765,"fifo":6.985,"heuristic":6.605,"joint":14.97,"layout":"linked","n":100,"reps":200,"seconds":840},{"bounded":0.26,"density":3.24,"fifo":2.64,"heuristic":2.82,"joint":3.765,"layout":"shared","n":100,"reps":200,"seconds":300},{"bounded":0.9,"density":13.86,"fifo":6.93,"heuristic":7.245,"joint":16.365,"layout":"shared","n":100,"reps":200,"seconds":840},{"bounded":0,"density":6.26,"fifo":5.46,"heuristic":5.525,"joint":6.26,"layout":"single","n":100,"reps":200,"seconds":300},{"bounded":0,"density":21.925,"fifo":13.255,"heuristic":12.765,"joint":22.02,"layout":"single","n":100,"reps":200,"seconds":840}],"time":[{"bias":0,"mae":0,"n":16000,"policy":"base","scenario":"nominal","under":0},{"bias":0,"mae":0,"n":16000,"policy":"typical","scenario":"nominal","under":0},{"bias":0,"mae":0,"n":16000,"policy":"reserve","scenario":"nominal","under":0},{"bias":-35.116875,"mae":35.116875,"n":16000,"policy":"base","scenario":"overrun","under":1},{"bias":-2.1946875,"mae":2.1946875,"n":16000,"policy":"typical","scenario":"overrun","under":0.0625},{"bias":-2.1946875,"mae":2.1946875,"n":16000,"policy":"reserve","scenario":"overrun","under":0.0625},{"bias":0.1190625,"mae":17.5490625,"n":16000,"policy":"base","scenario":"noise","under":0.2495625},{"bias":0.08525,"mae":18.249,"n":16000,"policy":"typical","scenario":"noise","under":0.2569375},{"bias":16.4259375,"mae":25.5909375,"n":16000,"policy":"reserve","scenario":"noise","under":0.132875},{"bias":-17.5528125,"mae":17.5528125,"n":16000,"policy":"base","scenario":"drift","under":0.5},{"bias":-3.489375,"mae":3.489375,"n":16000,"policy":"typical","scenario":"drift","under":0.1},{"bias":-3.489375,"mae":3.489375,"n":16000,"policy":"reserve","scenario":"drift","under":0.1},{"bias":-18.961125,"mae":18.961125,"n":16000,"policy":"base","scenario":"rare","under":0.11825},{"bias":-18.9251875,"mae":18.9970625,"n":16000,"policy":"typical","scenario":"rare","under":0.11825},{"bias":-14.349,"mae":22.5935,"n":16000,"policy":"reserve","scenario":"rare","under":0.11525},{"bias":35.116875,"mae":35.116875,"n":16000,"policy":"base","scenario":"fast","under":0},{"bias":2.1946875,"mae":2.1946875,"n":16000,"policy":"typical","scenario":"fast","under":0},{"bias":2.1946875,"mae":2.1946875,"n":16000,"policy":"reserve","scenario":"fast","under":0}],"v":1}}</script>
+<script>
+(()=>{"use strict";
+// This module is pure. The browser and CLI use these exact bytes.
+const HOUR = 3600,
+  DAY = 86400,
+  LIMIT = 2048,
+  MAXWORK = 2048;
+const MAX_CLOCK = 253402300799;
+const kinds = ["choice", "review", "approval"];
+const own = (v, p) => Object.prototype.hasOwnProperty.call(v, p);
+function check(ok, key) {
+  if (!ok) throw new Error(key);
+}
+function object(o, keys) {
+  check(
+    o &&
+      typeof o === "object" &&
+      !Array.isArray(o) &&
+      Object.keys(o).every((k) => keys.includes(k)),
+    "fields",
+  );
+}
+function string(s, max = 120) {
+  return (
+    typeof s === "string" &&
+    s.length <= max &&
+    s.trim().length > 0 &&
+    !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(s)
+  );
+}
+function token(s) {
+  return string(s, 96) && s === s.trim() && !/[\t\r\n]/.test(s);
+}
+function int(n, lo = 0, hi = MAX_CLOCK) {
+  return Number.isSafeInteger(n) && n >= lo && n <= hi;
+}
+function array(a, max) {
+  return Array.isArray(a) && a.length <= max;
+}
+function byTime(a, b) {
+  return a.issued - b.issued || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+}
+// Amount on offer. Never assumes all of this time will be used.
+function allowance({ remaining, later, floor, cap, lastFloor = floor }) {
+  check(
+    int(remaining, 0, DAY) &&
+      int(later, 0, 96) &&
+      int(floor, 0, DAY) &&
+      int(lastFloor, floor, DAY) &&
+      int(cap, 1, DAY),
+    "allowance",
+  );
+  const reserve = later ? (later - 1) * floor + lastFloor : 0;
+  return {
+    budget: Math.min(cap, Math.max(0, remaining - reserve)),
+    reserve,
+    short: Math.max(0, reserve - remaining),
+  };
+}
+function tag(c) {
+  return JSON.stringify([c.scope, c.topic]);
+}
+function validate(input) {
+  object(input, [
+    "version",
+    "label",
+    "now",
+    "cards",
+    "jobs",
+    "omitted",
+    "unconfirmed",
+  ]);
+  check(
+    input.version === 1 && int(input.now) && string(input.label, 150),
+    "clock",
+  );
+  check(array(input.cards, LIMIT) && array(input.jobs, MAXWORK), "size");
+  if (own(input, "unconfirmed"))
+    check(int(input.unconfirmed, 0, 10000), "unconfirmed");
+  if (own(input, "omitted")) check(int(input.omitted, 0, 1000000), "omitted");
+  const ids = new Map(),
+    agents = new Set();
+  for (const c of input.cards) {
+    object(c, [
+      "id",
+      "scope",
+      "topic",
+      "title",
+      "issued",
+      "kind",
+      "seconds",
+      "due",
+      "notBefore",
+      "urgent",
+      "detail",
+      "previous",
+      "source",
+      "revision",
+      "prompts",
+    ]);
+    check(
+      token(c.id) &&
+        !ids.has(c.id) &&
+        token(c.scope) &&
+        token(c.topic) &&
+        string(c.title, 500),
+      "card",
+    );
+    check(int(c.issued, 0, input.now) && kinds.includes(c.kind), "issued");
+    if (own(c, "seconds")) check(int(c.seconds, 1, 86400), "duration");
+    if (own(c, "due")) check(int(c.due), "due");
+    if (own(c, "urgent")) check(typeof c.urgent === "boolean", "urgent");
+    if (own(c, "notBefore")) check(int(c.notBefore), "snooze");
+    if (own(c, "detail")) check(string(c.detail, 4000), "detail");
+    if (own(c, "source")) check(string(c.source, 150), "source");
+    if (own(c, "revision")) check(int(c.revision, 1), "revision");
+    if (own(c, "previous")) {
+      object(c.previous, ["at", "text"]);
+      check(
+        int(c.previous.at, 0, c.issued) &&
+          (!own(c.previous, "text") || string(c.previous.text, 2000)),
+        "previous",
+      );
+    }
+    if (own(c, "prompts")) {
+      check(array(c.prompts, 30) && c.prompts.length, "prompts");
+      for (const p of c.prompts) {
+        object(p, ["text", "options"]);
+        check(
+          string(p.text, 2000) &&
+            array(p.options, 30) &&
+            p.options.every((o) => string(o, 1500)),
+          "prompts",
+        );
+      }
+    }
+    ids.set(c.id, c.scope);
+  }
+  for (const a of input.jobs) {
+    object(a, ["id", "scope", "needs"]);
+    check(token(a.id) && token(a.scope) && !agents.has(a.id), "agent");
+    check(
+      array(a.needs, 192) &&
+        a.needs.length > 0 &&
+        new Set(a.needs).size === a.needs.length,
+      "edges",
+    );
+    check(
+      a.needs.every((x) => ids.get(x) === a.scope),
+      "scope",
+    );
+    agents.add(a.id);
+  }
+  check(input.jobs.reduce((n, a) => n + a.needs.length, 0) <= 4096, "edges");
+  return input;
+}
+
+// A timing record cannot include content, dates, project ids or answer text.
+function validateLog(o) {
+  object(o, ["version", "samples"]);
+  check(o.version === 1 && array(o.samples, 2000), "log");
+  const ids = new Set();
+  for (const s of o.samples) {
+    object(s, ["nonce", "kind", "nominal", "active"]);
+    check(
+      typeof s.nonce === "string" &&
+        /^[0-9a-f]{32}$/.test(s.nonce) &&
+        !ids.has(s.nonce),
+      "nonce",
+    );
+    check(
+      kinds.includes(s.kind) &&
+        int(s.nominal, 1, 86400) &&
+        int(s.active, 1, 7200),
+      "sample",
+    );
+    ids.add(s.nonce);
+  }
+  return o;
+}
+function combineLogs(a, b) {
+  validateLog(a);
+  validateLog(b);
+  const rows = new Map(a.samples.map((x) => [x.nonce, x]));
+  for (const s of b.samples) {
+    const prev = rows.get(s.nonce);
+    if (prev)
+      check(
+        ["kind", "nominal", "active"].every((f) => prev[f] === s[f]),
+        "conflict",
+      );
+    else rows.set(s.nonce, s);
+  }
+  return validateLog({ version: 1, samples: [...rows.values()] });
+}
+function calibrate(log = { version: 1, samples: [] }, typical = false) {
+  const { samples } = validateLog(log);
+  return Object.fromEntries(
+    kinds.map((kind) => {
+      const values = samples
+        .filter((s) => s.kind === kind)
+        .slice(typical ? -15 : -31)
+        .map((s) => s.active / s.nominal)
+        .sort((a, b) => a - b);
+      const n = values.length;
+      const raw = n
+        ? typical
+          ? (values[Math.floor((n - 1) / 2)] + values[Math.floor(n / 2)]) / 2
+          : values[Math.ceil(n * 0.75) - 1]
+        : null;
+      const factor = n < 5 ? 1 : Math.min(3, Math.max(0.5, raw));
+      return [kind, { n, raw, factor, clipped: n >= 5 && factor !== raw }];
+    }),
+  );
+}
+function clock() {
+  let active = 0,
+    started = null,
+    last = -Infinity;
+  function valid(now) {
+    check(Number.isFinite(now) && now >= last, "clock");
+    last = now;
+  }
+  return {
+    start(now) {
+      valid(now);
+      check(started === null, "started");
+      started = now;
+    },
+    pause(now) {
+      valid(now);
+      if (started !== null) {
+        active += now - started;
+        started = null;
+      }
+    },
+    elapsed(now) {
+      valid(now);
+      return active + (started === null ? 0 : now - started);
+    },
+    get running() {
+      return started !== null;
+    },
+  };
+}
+function potential(cards, jobs) {
+  const selected = new Set(cards.map((c) => c.id));
+  return jobs.reduce(
+    (n, j) => n + Number(j.needs.every((id) => selected.has(id))),
+    0,
+  );
+}
+function summarise(picks, jobs, change, previous = null) {
+  let time = 0,
+    swaps = 0;
+  for (const c of picks) {
+    const next = tag(c);
+    if (previous !== null && previous !== next) {
+      swaps++;
+      time += change;
+    }
+    time += c.cost;
+    previous = next;
+  }
+  return { seconds: time, switches: swaps, agents: potential(picks, jobs) };
+}
+function priority(a, b) {
+  return (
+    a.tier - b.tier ||
+    (a.tier < 2 ? (a.due ?? Infinity) - (b.due ?? Infinity) : 0) ||
+    byTime(a, b)
+  );
+}
+function orderTopics(cards, prev) {
+  const groups = new Map();
+  for (const c of [...cards].sort(
+    (a, b) => Number(b.recent) - Number(a.recent) || byTime(a, b),
+  )) {
+    const topic = tag(c);
+    if (!groups.has(topic)) groups.set(topic, []);
+    groups.get(topic).push(c);
+  }
+  const out = [...(groups.get(prev) || [])];
+  groups.delete(prev);
+  for (const block of groups.values()) out.push(...block);
+  return out;
+}
+function components(cards, jobs) {
+  const ptr = new Map(cards.map((c) => [c.id, c.id]));
+  function root(id) {
+    let p = id;
+    while (ptr.get(p) !== p) p = ptr.get(p);
+    return p;
+  }
+  for (const j of jobs)
+    for (const id of j.needs) ptr.set(root(id), root(j.needs[0]));
+  const parts = new Map();
+  for (const c of cards) {
+    const k = root(c.id);
+    if (!parts.has(k)) parts.set(k, { cards: [], jobs: [] });
+    parts.get(k).cards.push(c);
+  }
+  for (const j of jobs) parts.get(root(j.needs[0])).jobs.push(j);
+  return [...parts.values()];
+}
+function beats(a, b) {
+  if (!b) return true;
+  return a.agents !== b.agents
+    ? a.agents > b.agents
+    : a.count !== b.count
+      ? a.count > b.count
+      : a.age !== b.age
+        ? a.age > b.age
+        : a.time < b.time;
+}
+function byScore(a, b) {
+  return beats(a, b) ? -1 : beats(b, a) ? 1 : 0;
+}
+function onlyBetter(states, limit, trace) {
+  const buckets = new Map();
+  for (const s of states) {
+    let m = buckets.get(s.mask);
+    if (!m) buckets.set(s.mask, (m = new Map()));
+    if (beats(s, m.get(s.time))) m.set(s.time, s);
+  }
+  const out = [];
+  for (const m of buckets.values()) {
+    let best;
+    for (const s of [...m.values()].sort((a, b) => a.time - b.time))
+      if (beats(s, best)) {
+        out.push(s);
+        best = s;
+      }
+  }
+  if (out.length <= limit) return out;
+  trace.bounded = true;
+  // Retain inexpensive and high-potential states to leave room for later components.
+  const cheap = out
+    .slice()
+    .sort((a, b) => a.time - b.time || byScore(a, b))
+    .slice(0, Math.ceil(limit / 3));
+  return [...new Set(cheap.concat(out.sort(byScore)))].slice(0, limit);
+}
+function countBits(v) {
+  let n = 0;
+  while (v) {
+    v &= v - 1n;
+    n++;
+  }
+  return n;
+}
+
+// Solve independent dependency components, accounting for topics shared between
+// them. A connected set larger than 12 uses bounded candidates. When a bound
+// fires, neither the plan nor its UI is allowed to claim optimality.
+function candidates(part, limit, topics, indices, trace) {
+  const list = part.cards;
+  const rows = [];
+  const seen = new Set();
+  const masks = part.jobs.map((j) =>
+    j.needs.reduce((m, x) => m | indices.get(x), 0n),
+  );
+  function add(cards) {
+    let time = 0,
+      mask = 0n,
+      chosen = 0n,
+      age = 0;
+    for (const c of cards) {
+      time += c.cost;
+      if (time > limit) return;
+      mask |= topics.get(tag(c));
+      chosen |= indices.get(c.id);
+      age += c.age;
+    }
+    if (seen.has(chosen)) return;
+    seen.add(chosen);
+    const agents = masks.reduce((n, m) => n + Number((chosen & m) === m), 0);
+    rows.push({ time, mask, chosen, agents, count: cards.length, age });
+  }
+  if (list.length <= 12) {
+    function grow(at, cards, used) {
+      if (at === list.length) {
+        add(cards);
+        return;
+      }
+      grow(at + 1, cards, used);
+      if (used + list[at].cost <= limit)
+        grow(at + 1, [...cards, list[at]], used + list[at].cost);
+    }
+    grow(0, [], 0);
+  } else {
+    trace.bounded = true;
+    const groups = new Map();
+    const importance = new Map(list.map((c) => [c.id, 0]));
+    for (const [i, j] of part.jobs.entries()) {
+      let g = groups.get(masks[i]);
+      if (!g) {
+        const cards = list.filter((c) => j.needs.includes(c.id));
+        groups.set(
+          masks[i],
+          (g = { cards, time: cards.reduce((n, c) => n + c.cost, 0), n: 0 }),
+        );
+        add(cards);
+      }
+      g.n++;
+      for (const id of j.needs)
+        importance.set(id, importance.get(id) + 1 / j.needs.length);
+    }
+    add([]);
+    for (const c of list) add([c]);
+    function sequence(order) {
+      const taken = new Set();
+      let sum = 0;
+      for (const g of order) {
+        const next = g.filter((c) => !taken.has(c));
+        const cost = next.reduce((t, c) => t + c.cost, 0);
+        if (!cost || sum + cost > limit) continue;
+        for (const c of next) taken.add(c);
+        sum += cost;
+        add([...taken]);
+      }
+    }
+    const sets = [...groups.values()];
+    sequence(
+      sets.sort((a, b) => b.n / b.time - a.n / a.time).map((g) => g.cards),
+    );
+    sequence(
+      sets.sort((a, b) => b.n - a.n || a.time - b.time).map((g) => g.cards),
+    );
+    for (const order of [
+      list,
+      [...list].sort(
+        (a, b) => importance.get(b.id) / b.cost - importance.get(a.id) / a.cost,
+      ),
+      [...list].sort((a, b) => a.cost - b.cost),
+    ])
+      sequence(order.map((c) => [c]));
+  }
+  return rows;
+}
+
+function joint(cards, jobs, budget, change, prev, trace) {
+  if (!cards.length) return [];
+  const limit = budget + (prev === null ? change : 0);
+  const indices = new Map(cards.map((c, i) => [c.id, 1n << BigInt(i)]));
+  const topics = new Map();
+  for (const c of cards)
+    if (!topics.has(tag(c)))
+      topics.set(
+        tag(c),
+        tag(c) === prev || change === 0 ? 0n : 1n << BigInt(topics.size),
+      );
+  const parts = components(cards, jobs);
+  let remaining = 0n;
+  for (const p of [...parts].reverse()) {
+    p.future = remaining;
+    for (const c of p.cards) remaining |= topics.get(tag(c));
+  }
+  let states = [{ time: 0, mask: 0n, chosen: 0n, agents: 0, count: 0, age: 0 }];
+  for (const part of parts) {
+    const opts = candidates(part, limit, topics, indices, trace);
+    const quota = Math.max(10, Math.floor(50000 / opts.length));
+    if (states.length > quota) states = onlyBetter(states, quota, trace);
+    const next = [];
+    for (const s of states)
+      for (const o of opts) {
+        const time = s.time + o.time + change * countBits(o.mask & ~s.mask);
+        if (time > limit) continue;
+        next.push({
+          time,
+          mask: (s.mask | o.mask) & part.future,
+          chosen: s.chosen | o.chosen,
+          agents: s.agents + o.agents,
+          count: s.count + o.count,
+          age: s.age + o.age,
+        });
+      }
+    states = onlyBetter(next, 1000, trace);
+  }
+  const best = states.sort(byScore)[0];
+  return orderTopics(
+    cards.filter((c) => best.chosen & indices.get(c.id)),
+    prev,
+  );
+}
+
+function greedy(cards, jobs, room, change, previous, policy) {
+  const out = [],
+    pool = [...cards];
+  const weights = new Map(cards.map((c) => [c.id, 0]));
+  for (const j of jobs)
+    for (const id of j.needs) weights.set(id, weights.get(id) + 1);
+  const cost = (c) =>
+    c.cost + (previous !== null && tag(c) !== previous ? change : 0);
+  while (pool.length) {
+    if (policy === "density")
+      pool.sort(
+        (a, b) =>
+          weights.get(b.id) / cost(b) - weights.get(a.id) / cost(a) ||
+          byTime(a, b),
+      );
+    const i = pool.findIndex((c) => cost(c) <= room);
+    if (i < 0) break;
+    const x = pool.splice(i, 1)[0];
+    room -= cost(x);
+    previous = tag(x);
+    out.push(x);
+  }
+  return out;
+}
+
+function crowded(cards, budget, change, next, tolerance, advance, hardBand) {
+  const goal = Math.min(DAY, Math.max(0, DAY - next));
+  // Explicit human priority and near-term due times remain ahead of this policy.
+  const ordered = cards.filter((c) => c.tier < 2).sort(priority);
+  let prev = null,
+    room = budget;
+  function spend(c) {
+    const seconds = c.cost + (prev !== null && prev !== tag(c) ? change : 0);
+    if (seconds > room) return false;
+    room -= seconds;
+    prev = tag(c);
+    return true;
+  }
+  ordered.forEach(spend);
+  const pool = cards.filter((c) => c.tier >= 2);
+  const threshold = Math.min(advance * HOUR, goal);
+  if (!pool.length || pool[0].age + pool[0].cost < threshold) return null;
+  let selected = 0;
+  while (room && pool.length) {
+    let head = -1,
+      choice = -1,
+      match = false,
+      big = false,
+      first;
+    for (let i = 0; i < pool.length; i++) {
+      const c = pool[i];
+      if (head >= 0 && c.issued > first.issued + tolerance * HOUR) break;
+      const same = prev !== null && tag(c) === prev;
+      if (c.cost + (same || prev === null ? 0 : change) > room) continue;
+      if (head < 0) {
+        head = i;
+        choice = i;
+        first = c;
+        if (selected === 0) break;
+      }
+      const hard = c.cost >= 180 && c.issued <= first.issued + hardBand * HOUR;
+      if ((same && !match) || (same === match && !big && hard)) {
+        choice = i;
+        match = same;
+        big = hard;
+      }
+    }
+    if (choice < 0) break;
+    const c = pool.splice(choice, 1)[0];
+    spend(c);
+    ordered.push(c);
+    selected++;
+  }
+  return ordered;
+}
+
+// A second traversal for linked work. A past decision is relevant only until the last
+// dependent question is processed. Topics likewise expire after the last use.
+// The compressed state contains exactly these choices plus time spent.
+function frontier(cards, jobs, budget, change, prev, trace) {
+  const n = cards.length,
+    bit = (i) => 1n << BigInt(i);
+  const index = new Map(cards.map((c, i) => [c.id, i]));
+  const neighbours = cards.map(() => new Set());
+  for (const j of jobs)
+    for (const a of j.needs)
+      for (const b of j.needs)
+        if (a !== b) neighbours[index.get(a)].add(index.get(b));
+  // Prefer closing existing boundaries, then opening one well-connected node.
+  const remaining = new Set(cards.map((_, i) => i)),
+    active = new Set();
+  const sequence = [];
+  while (remaining.size) {
+    let best = -Infinity,
+      choice;
+    for (const i of remaining) {
+      let closed = 0,
+        linked = 0;
+      for (const x of active)
+        if (neighbours[x].has(i)) {
+          linked++;
+          closed += Number(neighbours[x].size === 1);
+        }
+      const score =
+        closed * 100000 +
+        (linked > 0 ? 10000 : 0) +
+        linked * 100 +
+        neighbours[i].size;
+      if (score > best) {
+        best = score;
+        choice = i;
+      }
+    }
+    sequence.push(choice);
+    remaining.delete(choice);
+    for (const x of active) {
+      neighbours[x].delete(choice);
+      if (neighbours[x].size === 0) active.delete(x);
+    }
+    for (const x of neighbours[choice]) neighbours[x].delete(choice);
+    if (neighbours[choice].size > 0) active.add(choice);
+  }
+  const sorted = sequence.map((i) => cards[i]);
+  const pos = new Map(sorted.map((c, i) => [c.id, i]));
+  const finished = sorted.map(() => new Map());
+  for (const j of jobs) {
+    const ids = j.needs.map((id) => pos.get(id));
+    const end = Math.max(...ids),
+      before = ids.reduce((m, i) => m | bit(i), 0n) ^ bit(end);
+    const m = finished[end];
+    m.set(before, (m.get(before) ?? 0) + 1);
+  }
+  const tags = new Map();
+  const topics = sorted.map((c) => {
+    const t = tag(c);
+    if (!change || t === prev) return 0n;
+    if (!tags.has(t)) tags.set(t, bit(n + tags.size));
+    return tags.get(t);
+  });
+  let visible = 0n;
+  const keep = Array(n);
+  for (let i = n - 1; i >= 0; i--) {
+    keep[i] = visible;
+    visible |= topics[i];
+    for (const m of finished[i].keys()) visible |= m;
+  }
+  const limit = budget + (prev === null ? change : 0);
+  let states = [{ mask: 0n, time: 0, agents: 0, count: 0, age: 0, chosen: 0n }];
+  for (let i = 0; i < n; i++) {
+    const next = [],
+      c = sorted[i],
+      b = bit(i),
+      topic = topics[i],
+      last = [...finished[i]];
+    for (const s of states) {
+      const mask = s.mask & keep[i];
+      next.push({ ...s, mask });
+      const time = s.time + c.cost + (topic && !(s.mask & topic) ? change : 0);
+      if (time > limit) continue;
+      let agents = s.agents;
+      for (const [needed, weight] of last)
+        if ((s.chosen & needed) === needed) agents += weight;
+      next.push({
+        mask: mask | ((b | topic) & keep[i]),
+        time,
+        agents,
+        count: s.count + 1,
+        age: s.age + c.age,
+        chosen: s.chosen | b,
+      });
+    }
+    states = onlyBetter(next, 3000, trace);
+  }
+  const best = states.sort(byScore)[0];
+  return orderTopics(
+    sorted.filter((c, i) => best.chosen & bit(i)),
+    prev,
+  );
+}
+
+function plan(snapshot, params = {}, log) {
+  validate(snapshot);
+  object(params, [
+    "now",
+    "budget",
+    "change",
+    "next",
+    "policy",
+    "retain",
+    "base",
+    "typical",
+    "correct",
+    "refine",
+  ]);
+  const {
+    now = snapshot.now,
+    budget = 300,
+    change = 30,
+    next = 3 * HOUR,
+    policy = "joint",
+    retain = 600,
+    base = 90,
+    typical = false,
+    correct = true,
+    refine = false,
+  } = params;
+  check(
+    int(now, snapshot.now) &&
+      int(budget, 1, DAY) &&
+      int(change, 0, HOUR) &&
+      int(next, budget, 7 * DAY) &&
+      int(retain, 0, DAY) &&
+      int(base, 1, DAY) &&
+      typeof typical === "boolean" &&
+      typeof correct === "boolean" &&
+      typeof refine === "boolean",
+    "settings",
+  );
+  check(["joint", "steady", "fifo", "density"].includes(policy), "policy");
+  const calibration = calibrate(log, typical);
+  const awake = snapshot.cards.filter((c) => (c.notBefore ?? 0) <= now);
+  const cards = awake
+    .map((c) => {
+      const nominal = c.seconds ?? base;
+      const cost = Math.ceil(
+        nominal * (correct ? calibration[c.kind].factor : 1),
+      );
+      const age = now - c.issued;
+      const tier = c.urgent
+        ? 0
+        : c.due !== undefined && c.due <= now + next + cost
+          ? 1
+          : age >= DAY
+            ? 2
+            : 3;
+      return {
+        ...c,
+        nominal,
+        cost,
+        age,
+        tier,
+        recent: Boolean(retain && c.previous && now - c.previous.at <= retain),
+      };
+    })
+    .sort(byTime);
+  const backlog =
+    policy === "steady"
+      ? crowded(cards, budget, change, next, 24, 12, 12)
+      : null;
+  const solve = policy === "steady" || policy === "joint";
+  const lead = [];
+  let room = budget,
+    prev = null;
+  for (const c of backlog ?? cards.filter((c) => c.tier < 3).sort(priority)) {
+    const cost = c.cost + (prev !== null && prev !== tag(c) ? change : 0);
+    if (cost > room) continue;
+    lead.push(c);
+    prev = tag(c);
+    room -= cost;
+  }
+  const prefix = new Set(lead.map((c) => c.id));
+  const rest = cards.filter(
+    (c) => c.tier === 3 && c.cost <= room && !prefix.has(c.id),
+  );
+  const allowed = new Set(rest.map((c) => c.id));
+  const jobs = snapshot.jobs
+    .map((j) => ({ ...j, needs: j.needs.filter((id) => !prefix.has(id)) }))
+    .filter((j) => j.needs.length && j.needs.every((x) => allowed.has(x)));
+  const trace = { bounded: solve && rest.length > 192 };
+  let tail = trace.bounded
+    ? []
+    : solve
+      ? joint(rest, jobs, room, change, prev, trace)
+      : greedy(rest, jobs, room, change, prev, policy);
+  if (trace.bounded) {
+    // Fallback alternatives protect against the bounded search selecting fewer agents.
+    const choices = [
+      tail,
+      greedy(rest, jobs, room, change, prev, "fifo"),
+      greedy(rest, jobs, room, change, prev, "density"),
+    ];
+    tail = choices
+      .map((a) => ({
+        cards: a,
+        count: a.length,
+        agents: potential(a, jobs),
+        age: a.reduce((n, c) => n + c.age, 0),
+        time: summarise(a, jobs, change, prev).seconds,
+      }))
+      .sort(byScore)[0].cards;
+  }
+  const canRefine =
+    solve && rest.length > 0 && rest.length <= 96 && jobs.length <= 256;
+  if (trace.bounded && canRefine && !refine) trace.canRefine = true;
+  if (refine && canRefine) {
+    const second = { bounded: false };
+    const alternative = frontier(rest, jobs, room, change, prev, second);
+    function score(a) {
+      const summary = summarise(a, jobs, change, prev);
+      return {
+        agents: summary.agents,
+        count: a.length,
+        age: a.reduce((n, x) => n + x.age, 0),
+        time: summary.seconds,
+      };
+    }
+    const first = score(tail),
+      other = score(alternative);
+    check(other.time <= room, "budget");
+    check(!beats(first, other) || second.bounded, "refinement");
+    check(!beats(other, first) || trace.bounded, "refinement");
+    if (beats(other, first)) tail = alternative;
+    trace.refinement = {
+      extraAgents: Math.max(0, other.agents - first.agents),
+      exhaustive: !second.bounded,
+    };
+    trace.bounded = trace.bounded && second.bounded;
+  }
+  const picked = [...lead, ...tail];
+  const summary = summarise(picked, snapshot.jobs, change);
+  check(summary.seconds <= budget, "budget");
+  const seen = new Set();
+  let time = 0,
+    last = null;
+  const order = picked.map((c) => {
+    const setup = last !== null && last !== tag(c) ? change : 0;
+    time += setup + c.cost;
+    last = tag(c);
+    seen.add(c.id);
+    const gain = snapshot.jobs.filter(
+      (j) => j.needs.includes(c.id) && j.needs.every((x) => seen.has(x)),
+    ).length;
+    return {
+      id: c.id,
+      cost: c.cost,
+      nominal: c.nominal,
+      setup,
+      finish: time,
+      gain,
+      tier: c.tier,
+      late: c.due !== undefined && now + time > c.due,
+      approval: c.kind === "approval",
+      recent: c.recent,
+    };
+  });
+  const left = cards
+    .filter((c) => !seen.has(c.id))
+    .sort(priority)
+    .map((c) => ({
+      id: c.id,
+      cost: c.cost,
+      tier: c.tier,
+      recent: c.recent,
+      tooBig: c.cost > budget,
+    }));
+  const warnings = left
+    .filter((e) => e.tier < 3)
+    .map((e) => e.id)
+    .concat(order.filter((e) => e.late).map((e) => e.id));
+  const asleep = snapshot.cards.filter((c) => (c.notBefore ?? 0) > now);
+  const deferredRisk = asleep.filter(
+    (c) => c.due !== undefined && c.due <= c.notBefore,
+  ).length;
+  return {
+    ...summary,
+    ...trace,
+    backlog: backlog !== null,
+    // Absolute necessary time for every awake card with minimal topic changes.
+    minimum:
+      cards.reduce((t, c) => t + c.cost, 0) +
+      Math.max(0, new Set(cards.map(tag)).size - 1) * change,
+    approvals: cards.filter((c) => c.kind === "approval").length,
+    policy,
+    now,
+    budget,
+    order,
+    left,
+    warnings,
+    snoozed: asleep.length,
+    deferredRisk,
+    omitted: snapshot.omitted ?? 0,
+    unconfirmed: snapshot.unconfirmed ?? 0,
+    known: snapshot.jobs.length,
+    // Presented order is only a fallback when the source contains no work facts.
+    missingPriority:
+      cards.length > 1 &&
+      !snapshot.jobs.length &&
+      cards.every(
+        (c) => c.due === undefined && !c.urgent && c.seconds === undefined,
+      ),
+    provisional: cards.filter((c) => c.seconds === undefined).length,
+    calibration,
+  };
+}
+
+// The builder appends this to the same closure as engine.mjs. No network, storage, innerHTML or evaluation.
+const payload = JSON.parse(document.getElementById("payload").textContent);
+const root = document.getElementById("view"),
+  nav = document.getElementById("nav"),
+  statusBox = document.getElementById("status"),
+  source = document.getElementById("source");
+const F = payload.facts;
+const emptyLog = () => ({ version: 1, samples: [] });
+const blank = {
+  version: 1,
+  label: "手元の確認",
+  now: Math.floor(Date.now() / 1000),
+  cards: [],
+  jobs: [],
+};
+const defaults = {
+  policy: "steady",
+  budget: 300,
+  change: 30,
+  next: 10800,
+  base: 90,
+  retain: 600,
+  correct: true,
+  typical: true,
+};
+let live = payload.mode === "demo" ? blank : validate(payload.snapshot);
+let usingExample = payload.mode === "demo",
+  sample = validate(payload.example);
+let liveLog = validateLog(payload.log),
+  demoLog = emptyLog();
+let currentTab = "work",
+  research = "team",
+  setting = { ...defaults, ...payload.settings };
+let N = 50,
+  layout = "linked",
+  gap = 10800,
+  rate = 36,
+  limit = 14,
+  ttl = 0;
+let active = null,
+  timer = null,
+  editing = null,
+  linking = false,
+  removePending = null,
+  showMethods = false;
+let localChanges = false,
+  tabDisplay = 0;
+const KINDS = { choice: "選択", review: "内容確認", approval: "個別承認" };
+const POLS = {
+  steady: "長い待ちを防ぐ",
+  joint: "再開数を優先",
+  fifo: "先着順",
+  density: "人数÷秒数",
+};
+const methods = { typical: "標準", reserve: "余裕を取る", raw: "補正しない" };
+const writeLog = (l) => {
+  if (usingExample) demoLog = l;
+  else liveLog = l;
+};
+const getLog = () => (usingExample ? demoLog : liveLog);
+const getQueue = () => (usingExample ? sample : live);
+const sep = () => el("hr", { class: "sep" });
+const P = (s, k = "help") => el("p", { class: k }, s);
+const note = (s) => P(s, "note");
+const num = (x, d = 1) =>
+  Number(x).toLocaleString("ja-JP", {
+    minimumFractionDigits: d,
+    maximumFractionDigits: d,
+  });
+const pc = (x, d = 1) => num(100 * x, d) + "%";
+const stamp = (t) =>
+  new Intl.DateTimeFormat("ja-JP", {
+    timeZone: "Asia/Tokyo",
+    month: "numeric",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(t * 1000);
+const duration = (t) =>
+  t < 60
+    ? t + "秒"
+    : t < 3600
+      ? Math.floor(t / 60) + "分" + (t % 60 ? (t % 60) + "秒" : "")
+      : Math.floor(t / 3600) +
+        "時間" +
+        (Math.floor((t % 3600) / 60) ? Math.floor((t % 3600) / 60) + "分" : "");
+const elapsed = (t) => (t < 60 ? "1分未満" : duration(Math.floor(t / 60) * 60));
+function el(name, attr = {}, ...children) {
+  const node = document.createElement(name);
+  for (const [k, v] of Object.entries(attr)) {
+    if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else if (k === "checked" || k === "selected" || k === "disabled")
+      node[k] = !!v;
+    else if (v !== null && v !== undefined) node.setAttribute(k, String(v));
+  }
+  for (const c of children.flat(5))
+    if (c !== null && c !== undefined && c !== false)
+      node.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return node;
+}
+const div = (c, ...a) => el("div", { class: c }, ...a);
+const flex = (...a) => div("flex", ...a);
+const head = (...a) => div("barhead", ...a);
+const txt = (...a) => el("span", {}, ...a),
+  strong = (x) => el("strong", {}, x),
+  title = (...a) => el("h2", {}, ...a),
+  sub = (x) => el("h3", {}, x);
+const button = (label, fn, kind = "", params = {}) =>
+  el("button", { type: "button", class: kind, onclick: fn, ...params }, label);
+const field = (label, value) => el("label", { class: "field" }, label, value);
+const details = (label, ...a) =>
+  el("details", {}, el("summary", {}, label), div("fold", ...a));
+const option = (key, title, selected) =>
+  el(
+    "option",
+    { value: key, selected: String(key) === String(selected) },
+    title,
+  );
+function pick(label, data, value, fn) {
+  const node = el(
+    "select",
+    {
+      "aria-label": label,
+      onchange: (e) => {
+        fn(e.target.value);
+        draw(label);
+      },
+    },
+    ...Object.entries(data).map(([v, t]) => option(v, t, value)),
+  );
+  return field(label, node);
+}
+function pickNum(label, values, value, fn, formatter = duration) {
+  const table = Object.fromEntries(
+    [...new Set([...values, value])]
+      .sort((a, b) => a - b)
+      .map((v) => [v, formatter(v)]),
+  );
+  return pick(label, table, value, (x) => fn(+x));
+}
+function segments(name, values, value, fn) {
+  return div(
+    "seg",
+    ...Object.entries(values).map(([v, label]) =>
+      button(
+        label,
+        () => {
+          fn(v);
+          draw("seg:" + name + ":" + v);
+        },
+        "",
+        {
+          "aria-pressed": String(v) === String(value),
+          "data-focus": "seg:" + name + ":" + v,
+        },
+      ),
+    ),
+  );
+}
+const figure = (key, value) =>
+  el("div", {}, el("dt", {}, key), el("dd", {}, value));
+const metrics = (...v) => el("dl", { class: "kpi" }, ...v);
+function line(s, v, f, color = "a") {
+  const bar = div("band", el("span", { class: color }));
+  bar.setAttribute("aria-hidden", "true");
+  bar.firstChild.style.width = Math.max(0, Math.min(1, f)) * 100 + "%";
+  return div("line", head(txt(s), strong(v)), bar);
+}
+function gridtable(columns, rows) {
+  return el(
+    "table",
+    {},
+    el(
+      "thead",
+      {},
+      el("tr", {}, ...columns.map((c) => el("th", { scope: "col" }, c))),
+    ),
+    el(
+      "tbody",
+      {},
+      ...rows.map((row) => el("tr", {}, ...row.map((v) => el("td", {}, v)))),
+    ),
+  );
+}
+function notify(s = "", bad = false) {
+  statusBox.className = bad ? "error" : "";
+  statusBox.textContent = s;
+}
+function refresh(message) {
+  draw();
+  notify(message);
+}
+function safeNavigate(fn) {
+  if (active) {
+    notify("先に計測を終了するか、取り消してから移動。", true);
+    return;
+  }
+  fn();
+  editing = null;
+  linking = false;
+  removePending = null;
+  notify();
+  draw();
+}
+function tab(t) {
+  safeNavigate(() => {
+    currentTab = t;
+  });
+}
+let otherSettings = { ...defaults };
+let otherTtl = 0;
+function swap() {
+  safeNavigate(() => {
+    usingExample = !usingExample;
+    [setting, otherSettings] = [otherSettings, setting];
+    [ttl, otherTtl] = [otherTtl, ttl];
+    showMethods = false;
+    currentTab = "work";
+    tabDisplay = 0;
+  });
+}
+function infoSource() {
+  const q = getQueue();
+  return usingExample
+    ? "架空の例 · 自分の記録には含めない"
+    : q.label +
+        "　" +
+        stamp(q.now) +
+        (localChanges ? " 時点（手元で編集）" : " 取得（日本時間）");
+}
+function updateQueue(q) {
+  if (active) throw new Error("active");
+  validate(q);
+  if (q.now > getQueue().now) ttl = 0;
+  if (usingExample) sample = q;
+  else {
+    live = q;
+    localChanges = true;
+  }
+  editing = null;
+  linking = false;
+  removePending = null;
+  tabDisplay = 0;
+}
+const nonce = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) =>
+    n.toString(16).padStart(2, "0"),
+  ).join("");
+function download(name, object) {
+  try {
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(object, null, 2) + "\n"], {
+        type: "application/json",
+      }),
+    );
+    const a = el("a", { href: url, download: name });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    notify(
+      "保存を開始したよ。アプリ内で保存できない場合は、HTMLをブラウザで開いて同じ操作ができる。",
+    );
+  } catch {
+    notify("保存できなかった。HTMLをブラウザで開いて試してみて。", true);
+  }
+}
+function upload(label, kind) {
+  const file = el("input", {
+    type: "file",
+    accept: ".json,application/json",
+    "aria-label": label,
+    hidden: "",
+  });
+  const action = button(label, () => {
+    if (active || usingExample) {
+      notify("先に計測や操作例を終了してね。", true);
+      return;
+    }
+    file.click();
+  });
+  file.onchange = async () => {
+    const blob = file.files[0];
+    if (!blob) return;
+    try {
+      if (blob.size > 2097152) throw new Error("file");
+      const data = JSON.parse(await blob.text());
+      if (active || usingExample) throw new Error("active");
+      if (kind === "log") {
+        const n = liveLog.samples.length;
+        liveLog = combineLogs(liveLog, data);
+        refresh(
+          liveLog.samples.length - n + "件の計測を追加。重複分は除外した。",
+        );
+      } else {
+        validate(data);
+        if (
+          live.cards.length > 0 &&
+          live.label === data.label &&
+          (data.now < live.now ||
+            data.cards.some((c) =>
+              live.cards.some(
+                (old) =>
+                  old.id === c.id &&
+                  old.revision &&
+                  (c.revision ?? 0) < old.revision,
+              ),
+            ))
+        ) {
+          notify(
+            "今の一覧より古いデータが含まれるので、読み込みを見送った。",
+            true,
+          );
+          return;
+        }
+        if (localChanges || live.cards.length) {
+          const panel = div(
+            "notice",
+            P(
+              "今のリストを「" +
+                data.label +
+                "」の" +
+                data.cards.length +
+                "件に置き換える。手元での変更は消える。",
+            ),
+            flex(
+              button("読み込む", () => {
+                if (active || usingExample) return;
+                live = data;
+                localChanges = false;
+                ttl = 0;
+                editing = null;
+                linking = false;
+                tabDisplay = 0;
+                refresh("確認リストを読み込んだ。");
+              }),
+              button("取り消す", () => panel.remove()),
+            ),
+          );
+          root.prepend(panel);
+          return;
+        }
+        live = data;
+        localChanges = false;
+        ttl = 0;
+        editing = null;
+        linking = false;
+        tabDisplay = 0;
+        refresh("確認リストを読み込んだ。");
+      }
+    } catch {
+      notify(
+        "形式、上限、IDの重複を確認してね。今のデータは変えていない。",
+        true,
+      );
+    } finally {
+      file.value = "";
+    }
+  };
+  return [action, file];
+}
+function deadline(c, t) {
+  if (c.due == null) return null;
+  if (c.due <= t) return "期限を" + elapsed(t - c.due) + "超過";
+  return "期限まで" + elapsed(c.due - t);
+}
+const defaultSecs = (c) => c.seconds ?? setting.base;
+function addForm(q, old) {
+  const titleInput = el("input", {
+    type: "text",
+    maxlength: 200,
+    value: old?.title || "",
+    placeholder: "例　表紙の写真を選ぶ",
+  });
+  const seconds = el("input", {
+    type: "number",
+    value: old ? defaultSecs(old) : setting.base,
+    min: 1,
+    max: 86400,
+  });
+  const scope = el("input", { value: old?.scope ?? "手元", maxlength: 96 });
+  const topic = el("input", { value: old?.topic ?? "個人", maxlength: 96 });
+  const type = el(
+    "select",
+    {},
+    ...Object.entries(KINDS).map(([k, v]) =>
+      option(k, v, old?.kind ?? "review"),
+    ),
+  );
+  const priorityFlag = el("input", { type: "checkbox", checked: old?.urgent });
+  const due = el("input", {
+    type: "number",
+    step: "1",
+    min: "0",
+    max: "10080",
+    value:
+      old?.due != null
+        ? Math.max(0, Math.ceil((old.due - q.now - ttl) / 60))
+        : "",
+    placeholder: "指定なし",
+  });
+  const originalDue = due.value;
+  const toSave = () => {
+    try {
+      const baseTime =
+        usingExample || old
+          ? q.now + ttl
+          : Math.max(q.now + ttl, Math.floor(Date.now() / 1000));
+      const data = {
+        ...old,
+        id: old?.id ?? "d" + nonce(),
+        kind: type.value,
+        title: titleInput.value.trim(),
+        seconds: Number(seconds.value),
+        scope: scope.value.trim(),
+        topic: topic.value.trim(),
+        urgent: priorityFlag.checked,
+        issued: old?.issued ?? baseTime,
+      };
+      if (due.value !== originalDue) {
+        if (due.value === "") delete data.due;
+        else if (!due.validity.valid) throw new Error();
+        else data.due = baseTime + Number(due.value) * 60;
+      }
+      if (old && old.kind === "approval" && data.kind !== "approval")
+        throw new Error();
+      if (
+        old &&
+        old.scope !== data.scope &&
+        q.jobs.some((a) => a.needs.includes(old.id))
+      )
+        throw new Error();
+      updateQueue({
+        ...q,
+        now: baseTime,
+        cards: old
+          ? q.cards.map((c) => (c === old ? data : c))
+          : [...q.cards, data],
+      });
+      refresh("手元のリストに反映した。元の項目には変更なし。");
+    } catch {
+      notify(
+        "見出しと作業範囲、見積もりを確認。個別承認の種類と、依存のある作業範囲は固定。",
+        true,
+      );
+    }
+  };
+  if (old?.kind === "approval") type.disabled = true;
+  return div(
+    "panel marg",
+    sub(old ? "この画面で条件を変える" : "確認を追加する"),
+    div("marg", field("見出し", titleInput)),
+    div(
+      "controls marg",
+      field("作業範囲", scope),
+      field("話題", topic),
+      field("種類", type),
+    ),
+    div(
+      "controls marg",
+      field("見積もり（秒）", seconds),
+      field("基準時刻から期限まで（分）", due),
+      el("label", { class: "mini" }, priorityFlag, "優先して扱う"),
+    ),
+    div(
+      "actions marg",
+      button("反映", toSave, "primary"),
+      button("取り消す", () => {
+        editing = null;
+        draw();
+      }),
+    ),
+    note("手元だけで試す設定。リストを保存しないと画面を閉じた時点で消える。"),
+  );
+}
+function jobForm(q) {
+  const choices = q.cards
+    .filter((c) => (c.notBefore ?? 0) <= q.now + ttl)
+    .map((c) => [c, el("input", { type: "checkbox" })]);
+  const id = el("input", { placeholder: "例　映像編集", maxlength: 96 });
+  function add() {
+    try {
+      const selected = choices.filter((x) => x[1].checked).map((x) => x[0]);
+      const job = {
+        id: id.value.trim(),
+        scope: selected[0].scope,
+        needs: selected.map((c) => c.id),
+      };
+      updateQueue({ ...q, jobs: q.jobs.concat(job) });
+      refresh("このAIが待つ確認を登録した。");
+    } catch {
+      notify(
+        "重複していないAI名と、同じ作業範囲の確認を1つ以上選んでね。",
+        true,
+      );
+    }
+  }
+  return div(
+    "panel marg",
+    sub("AIが待っている確認を登録"),
+    note(
+      "そのAIが作業を始めるのに必要な確認をすべて選ぶ。1体につき1回だけ登録。",
+    ),
+    div("space", field("AI名", id)),
+    div(
+      "marg",
+      ...choices.map(([c, box]) =>
+        div("space", el("label", { class: "mini" }, box, c.title)),
+      ),
+    ),
+    div(
+      "actions marg",
+      button("登録", add, "primary"),
+      button("取り消す", () => {
+        linking = false;
+        draw();
+      }),
+    ),
+  );
+}
+function previewChoice(q, p, c) {
+  const box = div("notice");
+  const proposed = div(
+    "",
+    button(
+      "優先した場合を比べる",
+      () => {
+        const force = {
+          ...q,
+          cards: q.cards.map((x) => (x === c ? { ...x, urgent: true } : x)),
+        };
+        const alt = plan(force, { ...setting, now: p.now }, getLog());
+        const chosen = new Set(alt.order.map((x) => x.id));
+        const was = new Set(p.order.map((x) => x.id));
+        const titleById = new Map(q.cards.map((x) => [x.id, x.title]));
+        const names = (ids) => ids.map((id) => titleById.get(id)).join("、");
+        const lost = [...was].filter((x) => !chosen.has(x));
+        const added = [...chosen].filter((x) => !was.has(x));
+        const newly = alt.warnings.filter((x) => !p.warnings.includes(x));
+        const ordinal = alt.order.findIndex((x) => x.id === c.id);
+        box.replaceChildren(
+          strong(
+            ordinal < 0
+              ? "優先しても今回の枠には入らない"
+              : "優先すると" + (ordinal + 1) + "番目",
+          ),
+          P(
+            "必要な時間　" +
+              duration(p.seconds) +
+              " → " +
+              duration(alt.seconds),
+          ),
+          ...(p.known
+            ? [
+                P(
+                  "再開条件がそろうAI　" +
+                    p.agents +
+                    "体 → " +
+                    alt.agents +
+                    "体",
+                ),
+              ]
+            : []),
+          ...(lost.length
+            ? [P("枠から外れる確認　" + names(lost), "copy")]
+            : []),
+          ...(added.length ? [P("枠に入る確認　" + names(added), "copy")] : []),
+          ...(newly.length
+            ? [P("新たに注意が必要　" + names(newly), "warning copy")]
+            : []),
+          note("同じ時間で優先を指定した場合の比較。元の条件はそのまま。"),
+          button(
+            "比較を閉じる",
+            () => {
+              box.hidden = true;
+              proposed.firstChild.hidden = false;
+            },
+            "link",
+          ),
+        );
+        proposed.firstChild.hidden = true;
+        box.hidden = false;
+      },
+      "link",
+      { "aria-label": c.title + "を優先した場合を比べる" },
+    ),
+    box,
+  );
+  box.hidden = true;
+  return proposed;
+}
+function cardRow(q, p, e, position) {
+  const c = q.cards.find((c) => c.id === e.id),
+    selected = position !== null;
+  const dependencies = q.jobs.filter((j) => j.needs.includes(c.id));
+  const level = c.kind === "approval" ? "個別承認" : KINDS[c.kind];
+  const due = deadline(c, p.now);
+  const soon = c.due != null && c.due <= p.now + setting.next + e.cost;
+  const origin =
+    c.source && !c.title.startsWith(c.source + " ") ? c.source + " · " : "";
+  const reason =
+    e.tier === 0
+      ? "優先指定"
+      : e.tier === 1
+        ? "次に回すと期限に間に合わない可能性"
+        : e.tier === 2
+          ? "24時間以上待っている"
+          : e.tooBig
+            ? "今の枠より長い"
+            : selected
+              ? e.gain
+                ? e.gain + "体の条件がそろう"
+                : dependencies.length
+                  ? "ほかの確認と合わせて必要"
+                  : e.recent
+                    ? "前の回答に続く確認"
+                    : ""
+              : "";
+  const labels = [
+    level,
+    c.topic,
+    c.seconds == null ? "時間は仮置き" : null,
+    elapsed(p.now - c.issued) + "待ち",
+  ].filter(Boolean);
+  const desc = div(
+    "",
+    head(el("h3", { class: "copy" }, origin + c.title), txt(duration(e.cost))),
+    div("meta", labels.join(" · ")),
+    due ? P(due, soon ? "warning small" : "small") : null,
+    reason
+      ? P(reason, e.tier < 2 || e.tooBig ? "small warning" : "small")
+      : null,
+    e.late
+      ? P("今始めても計画どおりでは期限を超える。", "small warning")
+      : null,
+  );
+  if (e.recent)
+    desc.append(
+      el(
+        "blockquote",
+        { class: "copy" },
+        strong("直前の回答　"),
+        c.previous.text ?? "同じ作業で回答済み。内容は元の項目で確認。",
+      ),
+    );
+  const extra = [];
+  if (c.detail) extra.push(P(c.detail, "copy"));
+  if (!e.recent && c.previous?.text)
+    extra.push(
+      el(
+        "blockquote",
+        { class: "copy" },
+        strong("以前の回答　"),
+        c.previous.text,
+      ),
+    );
+  for (const [idx, x] of (c.prompts || []).entries()) {
+    extra.push(
+      div(
+        "marg",
+        strong((c.prompts.length > 1 ? idx + 1 + ". " : "") + x.text),
+      ),
+    );
+    if (x.options.length)
+      extra.push(
+        el("ul", {}, ...x.options.map((o) => el("li", { class: "copy" }, o))),
+      );
+  }
+  if (c.kind === "approval")
+    extra.push(
+      P("承認は元の依頼で個別に行う。ほかの判断とまとめて処理しない。", "note"),
+    );
+  if (dependencies.length)
+    extra.push(
+      sub("この確認を待っているAI"),
+      el(
+        "ul",
+        {},
+        ...dependencies.map((j) => {
+          const other = j.needs
+            .filter((id) => id !== c.id)
+            .map((id) => q.cards.find((k) => k.id === id));
+          return el(
+            "li",
+            {},
+            j.id +
+              (other.length
+                ? "　ほかに必要な確認　" +
+                  other
+                    .map((k) =>
+                      (k.notBefore ?? 0) > p.now ? "保留中の項目" : k.title,
+                    )
+                    .join("、")
+                : "　この確認のみ"),
+          );
+        }),
+      ),
+    );
+  if (selected)
+    extra.push(
+      note(
+        "開始から" +
+          duration(e.finish) +
+          "で終了予定" +
+          (e.setup
+            ? "。話題の切り替えに" + duration(e.setup) + "を含む。"
+            : "。"),
+      ),
+    );
+  extra.push(
+    note(
+      "作業範囲　" +
+        c.scope +
+        "　見積もり　" +
+        duration(defaultSecs(c)) +
+        (c.revision ? "　取得版 " + c.revision : ""),
+    ),
+  );
+  const acts = div(
+    "actions space",
+    button("時間を計る", () => begin(c), "", {
+      "aria-label": c.title + "の時間を計る",
+    }),
+    button(
+      "条件を変える",
+      () => {
+        editing = c.id;
+        linking = false;
+        draw();
+      },
+      "",
+      { "aria-label": c.title + "の条件を変える" },
+    ),
+  );
+  if (!c.source)
+    acts.append(
+      button(
+        "一覧から外す",
+        () => {
+          removePending = c.id;
+          draw();
+        },
+        "link",
+        { "aria-label": c.title + "を一覧から外す" },
+      ),
+    );
+  if (removePending === c.id) {
+    acts.append(
+      div(
+        "notice",
+        P("手元のリストから外す。依存があるAIの登録も一緒に外れる。"),
+        flex(
+          button("外す", () => {
+            updateQueue({
+              ...q,
+              cards: q.cards.filter((x) => x !== c),
+              jobs: q.jobs.filter((j) => !j.needs.includes(c.id)),
+            });
+            refresh("この画面から外した。元の依頼に変更なし。");
+          }),
+          button("戻る", () => {
+            removePending = null;
+            draw();
+          }),
+        ),
+      ),
+    );
+  }
+  desc.append(details("設問と作業の条件", ...extra), acts);
+  if (!c.urgent && (position === null || position > 0) && !e.tooBig)
+    desc.append(previewChoice(q, p, c));
+  if (editing === c.id) desc.append(addForm(q, c));
+  return el(
+    "li",
+    { class: "card" },
+    div("index", selected ? String(position + 1) : "–"),
+    desc,
+  );
+}
+function setMode(v) {
+  setting.typical = v !== "reserve";
+  setting.correct = v !== "raw";
+}
+const method = () =>
+  !setting.correct ? "raw" : setting.typical ? "typical" : "reserve";
+function budgetForm() {
+  const input = (value, min, max) =>
+    el("input", { type: "number", min, max, value, step: 1 });
+  const remaining = input(56, 0, 1440),
+    later = input(3, 0, 96),
+    floor = input(7, 0, 1440),
+    last = input(14, 0, 1440),
+    cap = input(28, 1, 1440);
+  const output = div("space");
+  output.setAttribute("aria-live", "polite");
+  const fields = [remaining, later, floor, last, cap];
+  function recalc() {
+    output.replaceChildren();
+    if (
+      !fields.every((x) => x.value !== "" && x.validity.valid) ||
+      (Number(later.value) > 1 && Number(last.value) < Number(floor.value))
+    ) {
+      output.append(
+        note(
+          "各欄に整数を入力してね。最後の回には、ほかの回と同じか、それ以上の時間を残す。",
+        ),
+      );
+      return;
+    }
+    const future = Number(later.value);
+    const { budget, reserve, short } = allowance({
+      remaining: remaining.value * 60,
+      later: future,
+      floor: future > 1 ? floor.value * 60 : 0,
+      lastFloor: last.value * 60,
+      cap: cap.value * 60,
+    });
+    if (!budget) {
+      output.append(
+        P(
+          short
+            ? "後の分を確保するにはあと" + duration(short) + "必要。"
+            : "後の分を残すと、今使える時間はない。",
+          "warning",
+        ),
+      );
+      return;
+    }
+    output.append(
+      strong("今回は最大" + duration(budget)),
+      note(
+        "あとで使う分を" +
+          duration(reserve) +
+          "確保。入力例は仮の値で、予定の登録や変更はしない。",
+      ),
+    );
+    if (budget > setting.next) {
+      output.append(note("次に開く時刻と重なるので、今回の上限を短くしてね。"));
+      return;
+    }
+    output.append(
+      button(
+        "この時間で比べる",
+        () => {
+          setting.budget = budget;
+          refresh("今回の候補を" + duration(budget) + "で再計算した。");
+        },
+        "primary",
+      ),
+    );
+  }
+  for (const f of fields) f.addEventListener("input", recalc);
+  recalc();
+  return details(
+    "今日の残り時間から計算",
+    div(
+      "controls",
+      field("今日あと何分", remaining),
+      field("今回を除く残り回数", later),
+      field("後の各回に残す分", floor),
+      field("最後の回に残す分", last),
+      field("今回の上限（分）", cap),
+    ),
+    output,
+  );
+}
+function settingsPanel() {
+  const first = div(
+    "controls",
+    pickNum(
+      "今使える時間",
+      [60, 120, 180, 300, 420, 600, 840, 900, 960, 1200, 1800],
+      setting.budget,
+      (x) => {
+        setting.budget = x;
+        setting.next = Math.max(x, setting.next);
+      },
+    ),
+    pickNum(
+      "次に開けるまで",
+      [900, 1800, 3600, 10800, 21600, 43200, 54000, 86400].filter(
+        (a) => a >= setting.budget,
+      ),
+      setting.next,
+      (x) => (setting.next = x),
+    ),
+    pick("並べ方", POLS, setting.policy, (x) => (setting.policy = x)),
+  );
+  const more = details(
+    "時間の仮定と補正",
+    div(
+      "controls",
+      pickNum(
+        "話題の切り替え",
+        [0, 10, 15, 30, 45, 60],
+        setting.change,
+        (x) => (setting.change = x),
+      ),
+      pickNum(
+        "未設定の見積もり",
+        [30, 45, 60, 90, 120, 180],
+        setting.base,
+        (x) => (setting.base = x),
+      ),
+      pickNum(
+        "直前の回答の強調",
+        [0, 120, 300, 600, 1800],
+        setting.retain,
+        (x) => (setting.retain = x),
+      ),
+      pick("時間の補正", methods, method(), setMode),
+    ),
+    note(
+      "「標準」は種類別に直近15件までの実測比の中央値。「余裕を取る」は直近31件までの75パーセンタイル。5件未満では補正しない。",
+    ),
+  );
+  more.open = showMethods;
+  more.ontoggle = () => {
+    if (more.isConnected) showMethods = more.open;
+  };
+  return div("pad", first, more, budgetForm());
+}
+function localTools(q) {
+  const cmds = [
+    button("確認を追加", () => {
+      editing = "";
+      linking = false;
+      draw();
+    }),
+    q.cards.length
+      ? button("AIの条件を登録", () => {
+          linking = true;
+          editing = null;
+          draw();
+        })
+      : null,
+  ];
+  if (!usingExample) cmds.push(upload("リストを読む", "queue"));
+  const used = div("actions", ...cmds);
+  if (q.jobs.length) {
+    const rows = q.jobs.map((j) =>
+      head(
+        txt(j.id + " · " + j.needs.length + "件"),
+        button(
+          "登録を外す",
+          () => {
+            updateQueue({ ...q, jobs: q.jobs.filter((x) => x !== j) });
+            refresh("AIの登録を1件外した。");
+          },
+          "link",
+          { "aria-label": j.id + "の登録を外す" },
+        ),
+      ),
+    );
+    used.append(details("登録したAI " + q.jobs.length + "体", ...rows));
+  }
+  if (!usingExample && q.cards.length)
+    used.append(
+      details(
+        "一覧を保存",
+        note("設問、以前の回答、作業名を含む。自分の端末で管理する。"),
+        button("リストのJSONを保存", () => download("my-queue.json", q)),
+      ),
+    );
+  return div(
+    "section",
+    used,
+    editing === "" ? addForm(q) : linking ? jobForm(q) : null,
+    note("入力はこの画面の中だけで使用。閉じる前に必要な分だけ保存できる。"),
+  );
+}
+function relationships(q, p) {
+  const map = new Map(q.cards.map((c) => [c.id, c]));
+  const selected = new Set(p.order.map((c) => c.id));
+  const grouped = new Map();
+  for (const a of q.jobs) {
+    const key = JSON.stringify(a.needs.slice().sort());
+    if (!grouped.has(key))
+      grouped.set(key, { agents: [], needs: a.needs.map((id) => map.get(id)) });
+    grouped.get(key).agents.push(a.id);
+  }
+  const groups = [...grouped.values()];
+  const show = (g) => g.needs.every((c) => selected.has(c.id));
+  groups.sort(
+    (a, b) =>
+      Number(show(b)) - Number(show(a)) || b.agents.length - a.agents.length,
+  );
+  const v = details(
+    "どの作業が進められる？",
+    ...groups.map((g) =>
+      div(
+        "pathrow",
+        div(
+          "nodes",
+          ...g.needs.map((c) => {
+            const ok = selected.has(c.id);
+            return div(
+              "branch",
+              el(
+                "span",
+                {
+                  class: ok ? "check" : "hollow",
+                  "aria-label": ok ? "今回の候補" : "枠外",
+                },
+                ok ? "●" : "○",
+              ),
+              txt((c.notBefore ?? 0) > p.now ? "保留中" : c.title),
+            );
+          }),
+        ),
+        div("edge", txt("→")),
+        div(
+          "nodes",
+          sub(g.agents.join("、")),
+          P(
+            show(g)
+              ? "すべて今回の候補"
+              : "残り" +
+                  g.needs.filter((c) => !selected.has(c.id)).length +
+                  "件",
+            "small",
+          ),
+        ),
+      ),
+    ),
+    note("● は今回扱う候補、○ は枠の外。承認や回答はここでは行わない。"),
+  );
+  return v;
+}
+function workspace() {
+  const q = getQueue();
+  const reference = q.now + ttl;
+  const p = plan(q, { ...setting, now: reference }, getLog());
+  const n = p.order.length + p.left.length;
+  const top = head(
+    div(
+      "",
+      sub(usingExample ? "旅の動画を仕上げる例" : "取得時点の確認リスト"),
+      P(
+        usingExample
+          ? "時間を変えて、選ばれる項目を比べられる。"
+          : n
+            ? n + "件の確認あり"
+            : "元の項目は自動更新しない。",
+      ),
+    ),
+    button(
+      usingExample ? "自分の一覧に戻る" : "操作例を試す",
+      swap,
+      usingExample ? "" : "primary",
+    ),
+  );
+  const wrap = div("", top);
+  if (!usingExample && live.cards.length) {
+    wrap.append(
+      note(
+        "基準時刻　" +
+          stamp(reference) +
+          "。自動更新なし。最新の項目は元の画面で確認。",
+      ),
+    );
+    if (reference + 60 < Math.floor(Date.now() / 1000))
+      wrap.append(
+        button(
+          "現在時刻で再計算",
+          () => {
+            ttl = Math.max(0, Math.floor(Date.now() / 1000) - q.now);
+            refresh("経過時間だけを更新。元の項目は再取得していない。");
+          },
+          "link",
+        ),
+      );
+  }
+  if (p.unconfirmed)
+    wrap.append(
+      P(
+        "依存先が変わった" +
+          p.unconfirmed +
+          "体は要確認。新しい状況が届くまで再開数の集計から外す。",
+        "notice",
+      ),
+    );
+  if (p.omitted || p.snoozed)
+    wrap.append(
+      P(
+        "保留中の" +
+          (p.snoozed + p.omitted) +
+          "件は対象外。" +
+          (p.deferredRisk
+            ? "再開前に期限が来るものが" + p.deferredRisk + "件ある。"
+            : ""),
+        "note",
+      ),
+    );
+  if (usingExample)
+    wrap.append(
+      button(
+        "例を最初に戻す",
+        () => {
+          sample = payload.example;
+          setting = { ...defaults };
+          tabDisplay = 0;
+          editing = null;
+          linking = false;
+          removePending = null;
+          draw();
+        },
+        "link",
+      ),
+    );
+  if (!n) {
+    return div(
+      "",
+      wrap,
+      div(
+        "panel marg bottom",
+        title(
+          usingExample ? "例の確認はすべて対象外" : "この時点では確認待ちが0件",
+        ),
+        P(
+          "4つの確認を6体のAIが待つ例で、優先順位の変化を試せる。",
+          "help space",
+        ),
+      ),
+      localTools(q),
+      F ? linkResearch("team", "仮想のチームで再開数を比べる") : null,
+    );
+  }
+  wrap.append(settingsPanel());
+  const stats = div(
+    "panel",
+    metrics(
+      figure("今回の候補", p.order.length + " / " + n + "件"),
+      figure("必要な時間", duration(p.seconds)),
+      figure(
+        "再開条件がそろうAI",
+        p.known ? p.agents + " / " + p.known + "体" : "未登録",
+      ),
+    ),
+    line(
+      "今回の時間配分",
+      "残り " + duration(p.budget - p.seconds),
+      p.seconds / p.budget,
+    ),
+    note(
+      (p.minimum > p.budget
+        ? "この見積もりで全部に答えるには少なくともあと" +
+          duration(p.minimum - p.budget) +
+          "。"
+        : "") +
+        (p.known
+          ? "必要な判断がすべて済んだ場合の見込み。"
+          : "元の記録に依存情報がない場合、再開数は出さない。"),
+    ),
+  );
+  if (p.provisional)
+    stats.append(
+      note(p.provisional + "件は1件" + duration(setting.base) + "と仮定。"),
+    );
+  if (p.missingPriority)
+    stats.append(
+      note(
+        "期限や見積もり、作業の依存関係が未登録。並びは仮の目安だよ。急ぐものは「条件を変える」で優先に指定できる。",
+      ),
+    );
+  if (p.bounded)
+    stats.append(
+      P(
+        "件数が多いため候補を絞った近似。最適な組み合わせの保証はない。",
+        "note",
+      ),
+    );
+  if (p.backlog)
+    stats.append(
+      P("次の確認機会と待ち時間を考慮して、古い質問を先に選んだ。", "note"),
+    );
+  if (p.canRefine)
+    stats.append(
+      button(
+        "別の組み合わせも調べる",
+        () => {
+          setting.refine = true;
+          draw();
+        },
+        "link",
+      ),
+    );
+  if (p.refinement) {
+    stats.append(
+      note(
+        p.refinement.extraAgents
+          ? "同じ持ち時間で、再開条件がそろうAIが" +
+              p.refinement.extraAgents +
+              "体増えた。"
+          : "別の組み合わせでも再開できる数は増えなかった。",
+      ),
+      button(
+        "最初の計算に戻す",
+        () => {
+          setting.refine = false;
+          draw();
+        },
+        "link",
+      ),
+    );
+  }
+  if (p.warnings.length)
+    stats.append(
+      div(
+        "notice",
+        strong("枠外または遅れるおそれのある確認 " + p.warnings.length + "件"),
+        P(
+          p.warnings
+            .map((id) => q.cards.find((a) => a.id === id).title)
+            .join("、"),
+        ),
+      ),
+    );
+  if (p.approvals)
+    stats.append(note("承認が必要な" + p.approvals + "件は個別に判断。"));
+  if (p.known) stats.append(relationships(q, p));
+  wrap.append(stats);
+  if (!p.order.length)
+    wrap.append(
+      P(
+        "今の枠に入る項目がない。使える時間を増やして再計算できる。",
+        "warning marg",
+      ),
+    );
+  wrap.append(
+    el("ol", { class: "list" }, ...p.order.map((x, i) => cardRow(q, p, x, i))),
+  );
+  if (p.left.length) {
+    const block = details(
+      "今回の枠に入らない確認　" + p.left.length + "件",
+      el(
+        "ul",
+        { class: "list" },
+        ...p.left.slice(0, tabDisplay + 12).map((e) => cardRow(q, p, e, null)),
+      ),
+      tabDisplay + 12 < p.left.length
+        ? button("続きを見る", () => {
+            tabDisplay += 12;
+            draw();
+          })
+        : null,
+    );
+    block.open =
+      p.left.some(
+        (e) => e.tier < 3 || e.id === editing || e.id === removePending,
+      ) || tabDisplay > 0;
+    wrap.append(block);
+  }
+  wrap.append(localTools(q));
+  return wrap;
+}
+function begin(c) {
+  if (active) return;
+  active = {
+    card: c,
+    t: clock(),
+    time: defaultSecs(c),
+    demo: usingExample,
+    pausedByPage: false,
+  };
+  active.t.start(performance.now());
+  currentTab = "timing";
+  draw();
+}
+function finish(keep) {
+  if (!active) return;
+  if (keep) {
+    const total = Math.floor(active.t.elapsed(performance.now()) / 1000);
+    if (total < 1 || total > 7200) {
+      notify("1秒以上、2時間以内の記録だけ保存できる。", true);
+      return;
+    }
+    try {
+      const s = {
+        nonce: nonce(),
+        kind: active.card.kind,
+        nominal: active.time,
+        active: total,
+      };
+      writeLog(combineLogs(getLog(), { version: 1, samples: [s] }));
+    } catch {
+      notify("記録を追加できない。件数を確認してね。", true);
+      return;
+    }
+  }
+  active = null;
+  currentTab = "timing";
+  refresh(
+    keep
+      ? usingExample
+        ? "例の記録に追加。実際の見積もりには使わない。"
+        : "記録を追加。保存するには「記録を書き出す」を選ぶ。"
+      : "計測を取り消した。",
+  );
+}
+function formatClock(now) {
+  const s = Math.floor(now / 1000);
+  return [Math.floor(s / 60), s % 60]
+    .map((n) => String(n).padStart(2, "0"))
+    .join(":");
+}
+function timerView() {
+  const t = active.t,
+    c = active.card;
+  const display = div("log", formatClock(t.elapsed(performance.now())));
+  timer = setInterval(() => {
+    if (active && t.running)
+      display.textContent = formatClock(t.elapsed(performance.now()));
+  }, 250);
+  const toggle = button(
+    t.running ? "一時停止" : "再開",
+    () => {
+      if (t.running) t.pause(performance.now());
+      else {
+        t.start(performance.now());
+        active.pausedByPage = false;
+      }
+      draw();
+    },
+    "primary",
+  );
+  return div(
+    "",
+    P(usingExample ? "架空の例の計測" : "手元で計測中", "small"),
+    title(c.title),
+    P(KINDS[c.kind] + " · 元の見積もり " + duration(active.time)),
+    div(
+      "panel marg",
+      display,
+      flex(
+        toggle,
+        button("終了して記録", () => finish(true)),
+        button("取り消す", () => finish(false), "link"),
+      ),
+    ),
+    active.pausedByPage
+      ? P("画面を離れたので停止中。続ける場合は再開。", "notice")
+      : null,
+    note(
+      "判断に使った時間だけを記録する。別の作業をするときは一時停止。このページが非表示になると自動で止まる。計測を終えても、元の依頼への返信や承認にはならない。",
+    ),
+    c.prompts ? div("marg", ...c.prompts.map((x) => P(x.text, "copy"))) : null,
+  );
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && active?.t.running) {
+    active.t.pause(performance.now());
+    active.pausedByPage = true;
+    draw();
+  }
+});
+function timing() {
+  if (active) return timerView();
+  const l = getLog(),
+    stats = calibrate(l, method() === "typical");
+  const count = l.samples.length;
+  const modeText = method();
+  const rows = Object.entries(stats).map(([kind, v]) => [
+    KINDS[kind],
+    v.n + "件",
+    !setting.correct
+      ? "補正なし"
+      : v.n < 5
+        ? "あと" + (5 - v.n) + "件"
+        : num(v.factor, 2) + "倍",
+    duration(Math.ceil(90 * (setting.correct ? v.factor : 1))),
+  ]);
+  const pane = div(
+    "",
+    head(
+      title(usingExample ? "操作例の計測" : "回答に使った時間"),
+      button(usingExample ? "自分の記録に戻る" : "操作例に切り替え", swap),
+    ),
+    P(
+      "質問の到着から返信までの時間には、離席中の時間も含まれる。ここでは自分で計った時間だけを使う。",
+      "help space",
+    ),
+    div(
+      "panel marg",
+      head(
+        sub("計測 " + count + " 件"),
+        segments("cal", methods, modeText, setMode),
+      ),
+      div("marg", gridtable(["種類", "対象", "補正", "仮に90秒"], rows)),
+      note(
+        "5件から反映。標準は直近15件までの中央値、余裕を取る場合は直近31件までの75パーセンタイル。元の見積もりと計測値の比を0.5〜3倍に収める。",
+      ),
+    ),
+  );
+  if (Object.values(stats).some((v) => v.clipped))
+    pane.append(
+      P("補正の範囲を超える種類がある。元の見積もりも見直してね。", "notice"),
+    );
+  if (usingExample) {
+    pane.append(
+      div(
+        "actions marg",
+        button("架空の記録5件を試す", () => {
+          demoLog = {
+            version: 1,
+            samples: [100, 120, 120, 135, 165].map((active, i) => ({
+              kind: "choice",
+              nominal: 90,
+              active,
+              nonce: (i + 1).toString(16).padStart(32, "0"),
+            })),
+          };
+          refresh("操作例の「選択」に5件反映した。実際の記録はそのまま。");
+        }),
+        button("例の記録をリセット", () => {
+          demoLog = emptyLog();
+          draw();
+        }),
+      ),
+    );
+  } else {
+    pane.append(
+      div(
+        "actions marg",
+        upload("記録を読み込む", "log"),
+        button("記録を書き出す", () => download("timings.json", l), "", {
+          disabled: !count,
+        }),
+      ),
+    );
+  }
+  pane.append(
+    div(
+      "marg",
+      button("確認リストから時間を計る", () => tab("work"), "primary"),
+    ),
+    note(
+      "含まれるのは種類、見積秒数、計測秒数、重複防止用の乱数。設問や回答、案件名は記録しない。閉じると消えるので、続けて使う場合は書き出しておく。",
+    ),
+  );
+  if (count) {
+    pane.append(
+      div(
+        "marg",
+        sub("直近の記録"),
+        gridtable(
+          ["種類", "見積もり", "計測時間", "操作"],
+          l.samples
+            .slice(-8)
+            .reverse()
+            .map((s, i) => [
+              KINDS[s.kind],
+              duration(s.nominal),
+              duration(s.active),
+              button(
+                "除く",
+                () => {
+                  writeLog({
+                    ...l,
+                    samples: l.samples.filter((x) => x.nonce !== s.nonce),
+                  });
+                  refresh(
+                    "この画面の集計から除いた。保存済みファイルには影響しない。",
+                  );
+                },
+                "link",
+                { "aria-label": i + 1 + "件目を計測から除く" },
+              ),
+            ]),
+        ),
+      ),
+    );
+  }
+  return pane;
+}
+const linkResearch = (name, label) =>
+  button(
+    label,
+    () => {
+      research = name;
+      tab("evidence");
+    },
+    "link",
+  );
+function loadPane() {
+  const all = F.runs.filter((x) => x.rate === rate);
+  if (!all.some((x) => x.seconds === limit * 60)) limit = 14;
+  const rows = all.filter((x) => x.seconds === 840);
+  const b = all.filter((x) => x.policy === "steady");
+  const current = b.find((x) => x.seconds === limit * 60);
+  const max = b.length > 1;
+  return div(
+    "",
+    title("質問が増えたとき、どのくらい待つか"),
+    P(
+      "仮想の質問を28日間発生させ、同じ条件を100回ずつ試した。1人が1日4回、各枠の開始時に質問を選ぶ。",
+      "help space",
+    ),
+    div(
+      "marg",
+      segments(
+        "rate",
+        {
+          20: "20件 / 日",
+          28: "28件 / 日",
+          32: "32件 / 日",
+          36: "36件 / 日",
+          48: "48件 / 日",
+        },
+        rate,
+        (v) => {
+          rate = +v;
+          limit = 14;
+        },
+      ),
+    ),
+    div(
+      "grid marg",
+      div(
+        "panel",
+        sub("14分ずつ確保した場合"),
+        note("24時間以内に回答できなかった割合"),
+        rows.map((x, i) =>
+          line(POLS[x.policy], pc(x.late, 2), x.late, ["d", "b", "a"][i]),
+        ),
+        note("棒の幅は0〜100%。0.00%でも、今後の遅れがないとは限らない。"),
+      ),
+      div(
+        "",
+        sub("時間のかかる質問への影響"),
+        div(
+          "marg",
+          gridtable(
+            ["並べ方", "難問の遅れ", "最終残り"],
+            rows.map((x) => [
+              POLS[x.policy],
+              pc(x.hardLate, 2),
+              num(x.waiting) + "件",
+            ]),
+          ),
+        ),
+        note(
+          "見積もり180秒の質問を難問とした。最終残りは、観測終了時点の未回答数の平均。直近24時間に来た分を含む。",
+        ),
+      ),
+    ),
+    div(
+      "section marg",
+      sub("長い待ちを防ぐ設定で時間を変える"),
+      max
+        ? div(
+            "marg",
+            segments(
+              "limit",
+              Object.fromEntries(
+                b.map((x) => [x.seconds / 60, x.seconds / 60 + "分"]),
+              ),
+              limit,
+              (x) => (limit = +x),
+            ),
+          )
+        : note("この件数は14分のみ検証。"),
+      div(
+        "marg",
+        metrics(
+          figure("1日の確保時間", limit * 4 + "分"),
+          figure("24時間超", pc(current.late, 2)),
+          figure("難問の24時間超", pc(current.hardLate, 2)),
+          figure("最も長い待ち", num(current.worst) + "時間"),
+        ),
+      ),
+      note(
+        "全試行のうち24時間超は" +
+          num(current.den, 0) +
+          "件中" +
+          num(current.late_events, 0) +
+          "件。集計終了時点で24時間を超えた未回答分も含む。最も長い待ちは観測終了までの経過時間。",
+      ),
+    ),
+    details(
+      "試算の前提",
+      P(
+        "1日の質問数を固定し、時刻を24時間に均等な確率で発生させた。所要時間は45秒、90秒、180秒。話題が変わるたびに30秒を足した。約4%の質問には6時間の期限がある。毎日同じ条件を仮定した結果で、実際の運用では結果が変わる。",
+      ),
+      note(
+        "「長い待ちを防ぐ」は、優先指定と直近の期限を優先し、最古の待ちが12時間に近づくか次の機会で丸1日を超えそうなときに、先に古い質問を1つ取る。その後は話題と所要時間を考慮する。期限を保証する機能はない。",
+      ),
+    ),
+  );
+}
+function teamPane() {
+  const rows = F.focus.filter(
+    (x) => x.layout === layout && x.n === N && x.gap === gap,
+  );
+  return div(
+    "",
+    title("確認を組み合わせると、何体が動けるか"),
+    P(
+      "14分間で必要な判断がすべて済むAIの数。実際に再開できるかは、回答内容にもよる。",
+      "help space",
+    ),
+    div(
+      "controls marg",
+      pickNum(
+        "待っているAI",
+        [10, 30, 50, 100],
+        N,
+        (x) => (N = x),
+        (v) => v + "体",
+      ),
+      pick(
+        "必要な確認",
+        {
+          single: "1体につき1件",
+          linked: "複数の確認",
+          shared: "共通の確認あり",
+        },
+        layout,
+        (v) => (layout = v),
+      ),
+      pickNum("次の機会まで", [10800, 54000], gap, (v) => (gap = v)),
+    ),
+    div(
+      "grid marg",
+      div(
+        "panel",
+        sub("再開条件がそろうAIの平均"),
+        rows.map((r, i) =>
+          line(
+            POLS[r.policy],
+            num(r.gains, 2) + "体",
+            r.gains / N,
+            ["d", "b", "a"][i],
+          ),
+        ),
+      ),
+      div(
+        "",
+        sub("今回の枠に入る件数"),
+        div(
+          "marg",
+          gridtable(
+            ["並べ方", "回答", "注意あり"],
+            rows.map((r) => [
+              POLS[r.policy],
+              num(r.answered, 1) + "件",
+              num(r.warnings, 1) + "件",
+            ]),
+          ),
+        ),
+        note(
+          "注意ありは優先、期限が近い、または長く待っているのに枠に入らない項目と、枠内でも期限を超える項目。",
+        ),
+      ),
+    ),
+    note(
+      "仮想の各条件を200回比較。すでに届いている質問だけで計算した。ここでの体数と、1日の質問件数には対応関係がない。",
+    ),
+    details(
+      "探索の限界と検算",
+      P(
+        "依存のまとまりが大きいときは、すべての組み合わせを調べず候補を絞る。選択中の条件では、再開数優先の" +
+          pc(rows.find((x) => x.policy === "joint").bounded) +
+          "が近似だった。",
+      ),
+      note(
+        "別の50体、複数の確認、14分の200例で、再開数優先を整数計画で検算。全例の合計は最適な場合の" +
+          num(F.oracle.maximum, 0) +
+          "体に対し" +
+          num(F.oracle.joint, 0) +
+          "体。" +
+          F.oracle.same +
+          "例で最適な再開数と一致した。",
+      ),
+      F.frontier
+        ? sub("初めて使う400例で、もう一度組み合わせを探した結果")
+        : null,
+      ...(F.frontier || []).map((r) =>
+        P(
+          r.agents +
+            "体の" +
+            r.n +
+            "例で、最大の再開数と一致したのは初回" +
+            r.first.verified +
+            "例、再計算後" +
+            r.second.verified +
+            "例。最大の差は再計算後で" +
+            r.second.largest_gap +
+            "体。",
+        ),
+      ),
+      F.frontier
+        ? note(
+            "14分枠で、複数の判断が必要な例を使い、期限などで先に決めた分を固定して比較した。上のグラフは初回の計算。再計算で候補を絞った場合は最適な組み合わせを保証できない。",
+          )
+        : null,
+    ),
+  );
+}
+let clockGroup = "original",
+  arrivalStyle = "uniform",
+  dayRate = 36;
+function dailyPane() {
+  const r = F.daily.find(
+    (x) =>
+      x.rate === dayRate &&
+      x.profile === arrivalStyle &&
+      x.pattern === clockGroup,
+  );
+  const modes = ["fixed", "flex", "guard"],
+    labels = ["均等", "変動", "最後を確保"];
+  const minutes = (v) => num(v, 1) + "分";
+  const row = (label, key, format = (x) => pc(x, 2)) => [
+    label,
+    ...modes.map((m) => format(r[m][key])),
+  ];
+  return div(
+    "",
+    title("1日56分をどう使うか"),
+    P(
+      "最初から均等に分けるか、混んでいるときに長く使うか。開く時刻と質問が届く時間帯を変えて比べられる。",
+      "help space",
+    ),
+    div(
+      "controls marg openings",
+      pickNum(
+        "1日の質問数",
+        [20, 32, 36, 48],
+        dayRate,
+        (x) => (dayRate = x),
+        (x) => x + "件",
+      ),
+      pick(
+        "質問が届く時間帯",
+        {
+          uniform: "昼夜にばらける",
+          cluster: "朝・昼・夕方に集中",
+          evening: "夜に集中",
+        },
+        arrivalStyle,
+        (x) => (arrivalStyle = x),
+      ),
+      pick(
+        "確認を始める時刻",
+        {
+          original: "10:46・13:46・16:46・19:46",
+          day: "7:46・11:46・15:46・19:46",
+          wide: "7:46・12:46・17:46・21:46",
+          three: "7:46・13:46・19:46",
+        },
+        clockGroup,
+        (x) => (clockGroup = x),
+      ),
+    ),
+    div(
+      "grid marg",
+      div(
+        "panel",
+        sub("24時間以内に回答できなかった割合"),
+        modes.map((m, i) =>
+          line(labels[i], pc(r[m].late, 2), r[m].late, ["c", "a", "b"][i]),
+        ),
+        note(
+          "難問は1件3分かかる想定。短い期限は質問から6時間。優先度と回答順の決め方は共通。",
+        ),
+      ),
+      div(
+        "",
+        gridtable(
+          ["条件", ...labels],
+          [
+            row("難問の24時間超", "hardLate"),
+            row("夕方の24時間超", "pmLate"),
+            row("短い期限を超過", "deadlineMiss"),
+            row("1日平均", "spend", minutes),
+            row("初回の平均", "first", minutes),
+            row("最後の平均", "last", minutes),
+            row("1回の最長", "peak", minutes),
+            row("均等枠を超えた回", "over", (x) => pc(x, 1)),
+          ],
+        ),
+        note(
+          "夕方は17時から20時までに届いた分。1日平均は実際に枠を使った時間の試算。",
+        ),
+      ),
+    ),
+    div(
+      "section",
+      sub("あとに残す時間の違い"),
+      P(
+        clockGroup === "three"
+          ? "均等なら各18分40秒。変動なら次の各回に9分20秒ずつ残す。最後を確保する場合は最終回に18分40秒残す。"
+          : "均等なら各14分。変動なら次の各回に7分ずつ残す。最後を確保する場合は最終回に14分残す。",
+      ),
+      note(
+        "時間を変えられる2方式の上限は1回28分。前の回で余った時間はその日のうちに使える。確認を始めたあとで届いた質問は次の回に回す。",
+      ),
+      note(
+        (arrivalStyle === "uniform"
+          ? "到着時刻は24時間に均等に分布。"
+          : arrivalStyle === "cluster"
+            ? "8割は9時、13時、17時からの各30分に集中。"
+            : "8割は18時45分から19時30分に集中。") +
+          "同じ質問で28日分を100回ずつ試算。追加検証用の独立した試行で、他のタブとは乱数が異なる。",
+      ),
+    ),
+  );
+}
+function duePane() {
+  const data = F.gaps,
+    r = data[0];
+  return div(
+    "",
+    title("枠が開く前に期限が来るとき"),
+    P(
+      "6時間以内の回答が必要な仮想の質問。1日4回、各14分で、確認する時刻だけを変えた。",
+      "help space",
+    ),
+    div(
+      "grid marg",
+      div(
+        "panel",
+        sub("6時間の期限を過ぎた割合"),
+        data.map((x, i) =>
+          line(
+            x.hours.split("-").join("・") + "時終了",
+            pc(x.miss / x.deadlines, 2),
+            x.miss / x.deadlines,
+            i === 0 ? "c" : "a",
+          ),
+        ),
+      ),
+      div(
+        "",
+        sub("11・14・17・20時終了の場合"),
+        div(
+          "metric marg",
+          div("stat", num(r.impossible, 0) + " / " + num(r.miss, 0)),
+          P("件"),
+        ),
+        P(
+          "期限を過ぎた質問のうち、ほかの質問がゼロでも、枠の開始を待つと間に合わないもの。",
+          "help",
+        ),
+        note(
+          "期限が短いときは、次に答えられる時刻を入れてから確認する。順番だけでは解消できないことがある。",
+        ),
+      ),
+    ),
+    note(
+      "昼夜を通して毎日20、32、36、48件。各28日間を100回ずつ試算し、期限まで観測できた" +
+        num(r.deadlines, 0) +
+        "件を集計。即時通知や夜間の回答は設定していない。",
+    ),
+  );
+}
+function evidence() {
+  const panel = {
+    load: loadPane,
+    team: teamPane,
+    due: duePane,
+    day: dailyPane,
+  }[research]();
+  return div(
+    "",
+    div(
+      "bottom",
+      segments(
+        "research",
+        {
+          team: "再開できる数",
+          load: "24時間の待ち",
+          due: "短い期限",
+          ...(F.daily ? { day: "時間の配分" } : {}),
+        },
+        research,
+        (x) => (research = x),
+      ),
+    ),
+    div("titleline bottom", P("仮想条件での比較", "small")),
+    panel,
+    div(
+      "actions marg",
+      button(
+        usingExample ? "例の確認リストへ" : "操作例を試す",
+        () => (usingExample ? tab("work") : swap()),
+        "primary",
+      ),
+      button("計測の仕組みを見る", () => tab("timing"), "link"),
+    ),
+  );
+}
+function draw(focus) {
+  clearInterval(timer);
+  source.textContent =
+    currentTab === "evidence" ? "架空の質問を使った試算" : infoSource();
+  const tabs = {
+    work: "確認リスト",
+    timing: "時間を計る",
+    ...(F ? { evidence: "検証結果" } : {}),
+  };
+  nav.replaceChildren(
+    ...Object.entries(tabs).map(([k, label]) =>
+      button(label, () => tab(k), "", { "aria-pressed": k === currentTab }),
+    ),
+  );
+  root.replaceChildren(
+    currentTab === "work"
+      ? workspace()
+      : currentTab === "timing"
+        ? timing()
+        : evidence(),
+  );
+  if (!focus && editing !== null) {
+    const editingField = root.querySelector(
+      'input[placeholder="例　表紙の写真を選ぶ"]',
+    );
+    if (editingField) editingField.focus();
+  }
+  if (focus) {
+    const item = [...root.querySelectorAll("[data-focus],[aria-label]")].find(
+      (x) =>
+        x.dataset.focus === focus || x.getAttribute("aria-label") === focus,
+    );
+    item?.focus({ preventScroll: true });
+  }
+}
+try {
+  draw();
+} catch {
+  notify("データと画面の形式が合わない。元の項目には変更なし。", true);
+}
+
+})();
+</script>
+</body></html>

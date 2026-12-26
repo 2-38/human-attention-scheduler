@@ -1,0 +1,26 @@
+{
+  "name": "human-attention-scheduler",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Budget decisions across agents with explicit dependencies, due dates, and time estimates.",
+  "exports": {
+    ".": "./index.mjs",
+    "./engine": "./src/engine.mjs"
+  },
+  "bin": {
+    "attention-plan": "./src/cli.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "demo": "node src/cli.mjs demo --html example.html",
+    "check": "node scripts/check.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/2-38/human-attention-scheduler.git"
+  }
+}

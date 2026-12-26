@@ -1,0 +1,202 @@
+{
+  "version": 1,
+  "now": 1800000030,
+  "label": "連携の操作例",
+  "events": [
+    {
+      "seq": 1,
+      "at": 1799978400,
+      "type": "ask",
+      "id": "place",
+      "revision": 1,
+      "card": {
+        "scope": "例",
+        "topic": "旅の記録",
+        "kind": "choice",
+        "title": "最初のカットを決める",
+        "seconds": 90,
+        "detail": "冒頭の映像を選ぶ。",
+        "prompts": [
+          {
+            "text": "どちらの映像から始める？",
+            "options": [
+              "港の朝",
+              "帰りの車窓"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "seq": 2,
+      "at": 1799999400,
+      "type": "ask",
+      "id": "permission",
+      "revision": 1,
+      "card": {
+        "scope": "例",
+        "topic": "写真",
+        "kind": "approval",
+        "due": 1800001200,
+        "title": "写真を共有していい？",
+        "detail": "外部に共有する前に、写っている人と送り先を確認する。ここからは送信できない。",
+        "seconds": 60,
+        "prompts": [
+          {
+            "text": "共有の範囲",
+            "options": [
+              "家族だけ",
+              "共有を保留"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "seq": 3,
+      "at": 1799999700,
+      "type": "ask",
+      "id": "tone",
+      "revision": 1,
+      "card": {
+        "scope": "例",
+        "topic": "音声",
+        "kind": "review",
+        "title": "冒頭の音を確認する",
+        "seconds": 120,
+        "detail": "収録した環境音だけで始めるかを確認する。"
+      }
+    },
+    {
+      "seq": 4,
+      "at": 1799999940,
+      "type": "ask",
+      "id": "length",
+      "revision": 1,
+      "card": {
+        "scope": "例",
+        "topic": "旅の記録",
+        "kind": "choice",
+        "title": "何秒にまとめる？",
+        "seconds": 60,
+        "detail": "最初のカットと尺が決まると、編集の作業を進められる。",
+        "previous": {
+          "at": 1799999730,
+          "text": "横長の映像で、タイトルは最後に置く。"
+        },
+        "prompts": [
+          {
+            "text": "仕上がりの長さ",
+            "options": [
+              "30秒",
+              "60秒"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "seq": 5,
+      "at": 1799999980,
+      "type": "blocked",
+      "id": "編集",
+      "revision": 1,
+      "scope": "例",
+      "needs": [
+        {
+          "id": "place",
+          "revision": 1
+        },
+        {
+          "id": "length",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "seq": 6,
+      "at": 1799999980,
+      "type": "blocked",
+      "id": "字幕",
+      "revision": 1,
+      "scope": "例",
+      "needs": [
+        {
+          "id": "place",
+          "revision": 1
+        },
+        {
+          "id": "length",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "seq": 7,
+      "at": 1799999980,
+      "type": "blocked",
+      "id": "切り出し",
+      "revision": 1,
+      "scope": "例",
+      "needs": [
+        {
+          "id": "place",
+          "revision": 1
+        },
+        {
+          "id": "length",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "seq": 8,
+      "at": 1799999980,
+      "type": "blocked",
+      "id": "書き出し準備",
+      "revision": 1,
+      "scope": "例",
+      "needs": [
+        {
+          "id": "length",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "seq": 9,
+      "at": 1799999980,
+      "type": "blocked",
+      "id": "波形確認",
+      "revision": 1,
+      "scope": "例",
+      "needs": [
+        {
+          "id": "tone",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "seq": 10,
+      "at": 1799999980,
+      "type": "blocked",
+      "id": "音量調整",
+      "revision": 1,
+      "scope": "例",
+      "needs": [
+        {
+          "id": "tone",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "seq": 11,
+      "at": 1800000030,
+      "type": "closed",
+      "id": "length",
+      "revision": 1
+    }
+  ]
+}

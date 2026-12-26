@@ -1,0 +1,55 @@
+# Human Attention Scheduler
+
+**Which decisions fit in the next five minutes?** Give the planner a set of pending questions, the decisions each agent needs, and a time budget. It returns an ordered shortlist, explains what each answer could unblock, and flags deadlines that may slip.
+
+The planner runs locally. It has no service credentials, model dependency, or background process. All approvals stay with the person using it.
+
+## Try it
+
+[Download the self-contained demo](https://github.com/2-38/human-attention-scheduler/raw/refs/heads/main/demo.html) and open it in a browser. The dashboard is in Japanese. The CLI and programmatic API use English.
+
+![The demo selects three decisions in four minutes. The dependency view connects them to four of six agents.](docs/decision-desk.png)
+
+With Node.js 22 or newer, you can run the same example from the repository root without installing packages.
+
+```sh
+node src/cli.mjs demo
+node src/cli.mjs plan examples/queue.json --budget 300 --html my-plan.html
+node src/cli.mjs events examples/events.json --at 1800000000
+npm test
+```
+
+The demo has six agents waiting on four decisions about a video edit. Permission to share a photo is due soon. Three agents need both the opening scene and the running time. Another needs only the running time. Two need an audio decision.
+
+| Budget | Suggested decisions | Time used | Agents whose listed conditions are met |
+| --- | --- | ---: | ---: |
+| 2 min | Permission | 1 min | 0 of 6 |
+| 5 min | Permission, length, opening | 4 min | 4 of 6 |
+| 7 min | All four | 6 min 30 s | 6 of 6 |
+
+Try prioritizing audio in the five-minute example. It pushes the opening out of the budget and changes the count to three. The preview leaves the queue unchanged.
+
+## Use it in another tool
+
+```js
+import { readFileSync } from "node:fs";
+import { plan } from "./index.mjs";
+
+const queue = JSON.parse(readFileSync("examples/queue.json", "utf8"));
+const result = plan(queue, { budget: 300, next: 10800, refine: true });
+console.table(result.order.map(({ id, finish, gain }) => ({ id, finish, gain })));
+```
+
+Each job names all the decisions it needs. The count increases only when the last required decision is included. It measures potential readiness. An answer may still change the work, so the planner never claims an agent restarted.
+
+- `steady` protects older requests as the queue grows. `joint` favors groups of decisions that can unlock more work in one sitting. `fifo` and `density` are useful comparisons.
+- Urgent flags, upcoming deadlines, deferred requests and the cost of switching topics affect the shortlist. A request that cannot fit stays visible.
+- The optional second search (`--refine`) checks linked decisions with a different algorithm. A bounded result is approximate.
+
+## Data and evidence
+
+[Input format and policies](docs/format.md) · [Synthetic experiments](research/README.md)
+
+Use fictitious data for shared examples. A rendered HTML file embeds its inputs, including any prompts, context, titles and timing samples you supplied. Keep your own exports private. There is no automatic upload or local storage. The example and personal timer keep separate records.
+
+The experiments use generated queues. In a held-out comparison of 400 linked queues, the optional second search matched the reference maximum number of agents in 399 cases, up from 184 on the first pass. Both methods kept the same priority decisions and 14-minute limit. This comparison measures one opening. It does not establish a reduction in real human effort.

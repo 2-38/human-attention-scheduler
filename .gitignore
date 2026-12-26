@@ -1,0 +1,25 @@
+# Runtime inputs and local exports
+*.json
+!package.json
+!examples/*.json
+!research/summary.json
+*.jsonl
+*.csv
+*.html
+!src/page.html
+!demo.html
+*.log
+*.zip
+*.db
+*.sqlite*
+*.pem
+*.key
+.env*
+.DS_Store
+node_modules/
+__pycache__/
+.venv/
+.ruff_cache/
+out/
+local/
+scratch/

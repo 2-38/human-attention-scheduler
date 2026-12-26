@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "label": "操作例",
+  "now": 1800000000,
+  "cards": [
+    {
+      "id": "permission",
+      "scope": "例",
+      "topic": "写真",
+      "kind": "approval",
+      "issued": 1799999400,
+      "due": 1800001200,
+      "title": "写真を共有していい？",
+      "detail": "外部に共有する前に、写っている人と送り先を確認する。ここからは送信できない。",
+      "seconds": 60,
+      "prompts": [
+        {
+          "text": "共有の範囲",
+          "options": [
+            "家族だけ",
+            "共有を保留"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "place",
+      "scope": "例",
+      "topic": "旅の記録",
+      "kind": "choice",
+      "issued": 1799978400,
+      "title": "最初のカットを決める",
+      "seconds": 90,
+      "detail": "冒頭の映像を選ぶ。",
+      "prompts": [
+        {
+          "text": "どちらの映像から始める？",
+          "options": [
+            "港の朝",
+            "帰りの車窓"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tone",
+      "scope": "例",
+      "topic": "音声",
+      "kind": "review",
+      "issued": 1799999700,
+      "title": "冒頭の音を確認する",
+      "seconds": 120,
+      "detail": "収録した環境音だけで始めるかを確認する。"
+    },
+    {
+      "id": "length",
+      "scope": "例",
+      "topic": "旅の記録",
+      "kind": "choice",
+      "issued": 1799999940,
+      "title": "何秒にまとめる？",
+      "seconds": 60,
+      "detail": "最初のカットと尺が決まると、編集の作業を進められる。",
+      "previous": {
+        "at": 1799999730,
+        "text": "横長の映像で、タイトルは最後に置く。"
+      },
+      "prompts": [
+        {
+          "text": "仕上がりの長さ",
+          "options": [
+            "30秒",
+            "60秒"
+          ]
+        }
+      ]
+    }
+  ],
+  "jobs": [
+    {
+      "id": "編集",
+      "scope": "例",
+      "needs": [
+        "place",
+        "length"
+      ]
+    },
+    {
+      "id": "字幕",
+      "scope": "例",
+      "needs": [
+        "place",
+        "length"
+      ]
+    },
+    {
+      "id": "切り出し",
+      "scope": "例",
+      "needs": [
+        "place",
+        "length"
+      ]
+    },
+    {
+      "id": "書き出し準備",
+      "scope": "例",
+      "needs": [
+        "length"
+      ]
+    },
+    {
+      "id": "波形確認",
+      "scope": "例",
+      "needs": [
+        "tone"
+      ]
+    },
+    {
+      "id": "音量調整",
+      "scope": "例",
+      "needs": [
+        "tone"
+      ]
+    }
+  ]
+}

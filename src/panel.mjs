@@ -996,8 +996,44 @@
         receive({ op: "failure", action: "refresh", request });
     }, 39000);
   }
+  // A host can ask for a particular revision without authorizing any action.
+  // A newer revision, or a different item with the same title, cannot stand in.
+  let locate = null;
+  function locateChoice(target) {
+    const row = current?.cards.get(target.id);
+    const eligible =
+      current &&
+      [...current.r.schedule.order, ...current.r.schedule.left].some(
+        (entry) => entry.id === target.id,
+      );
+    if (
+      !row ||
+      !eligible ||
+      !Number.isSafeInteger(target.revision) ||
+      row.revision !== target.revision
+    ) {
+      message(
+        "選んだ質問は更新されたか、一覧から外れました。最新の一覧を表示しています。",
+        true,
+      );
+      return;
+    }
+    selected = target.id;
+    draw();
+    const button = $("list").querySelector("[aria-current=true]");
+    button?.scrollIntoView({ block: "nearest" });
+    if (matchMedia("(max-width: 760px)").matches)
+      $("focus").scrollIntoView({ block: "start" });
+  }
   function receive(msg) {
     try {
+      if (msg.op === "locate") {
+        if (busy || !current || stale || failed) {
+          locate = { id: msg.id, revision: msg.revision };
+          if (!busy) refresh(true);
+        } else locateChoice(msg);
+        return;
+      }
       if (msg.op === "visibility") {
         if (foreground === msg.active) return;
         foreground = msg.active;
@@ -1052,6 +1088,9 @@
       const value = editing?.value;
       if (saving) msg.log = log;
       install(msg, false);
+      const target = locate ?? msg.selection;
+      locate = null;
+      if (target) locateChoice(target);
       if (editing) editing.value = value;
       if (
         memo &&
@@ -1069,6 +1108,7 @@
         );
     } catch {
       busy = false;
+      locate = null;
       failed = true;
       status();
     }

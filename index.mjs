@@ -18,6 +18,7 @@ export {
 export { materialize } from "./src/events.mjs";
 export { pool } from "./src/pool.mjs";
 export { createFeed } from "./src/feed.mjs";
+export { alternatives, nextDecision } from "./src/next.mjs";
 export { render } from "./src/cli.mjs";
 export { renderInbox } from "./src/board.mjs";
 export {

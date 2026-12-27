@@ -21,6 +21,21 @@ node examples/feed.mjs | node src/cli.mjs follow --budget 300
 
 The second command simulates two input sources. `follow` reads a complete JSON frame from standard input on each update and emits a new plan immediately. A source that drops out is marked unavailable. The planner never recycles its old questions. Supply a local adapter that reads your own tools to use it with live data.
 
+## Pick one question
+
+If you have a moment between tasks, ask for one decision. Add a budget in seconds when you know how much time you have.
+
+```sh
+node src/cli.mjs next examples/inbox.json
+node src/cli.mjs next examples/inbox.json --budget 60
+```
+
+In the first example, `first.id` is `share`. This 90-second approval is due soon. With 60 seconds available, the planner picks the first question on the one-minute schedule and reports the outstanding priority request in `attentionOutsideBudget`. A result can be `ready`, `no-fit` (see `minimumSeconds`), or `empty`. Questions on hold stay out of the shortlist. No command answers or dismisses a question.
+
+Without a budget, the planner checks explicit priorities, deadlines and questions at least a day old. It then favors recent follow-ups, decisions that could satisfy the last condition for a job, and shorter answers. The output includes IDs, estimated seconds and counts. It omits question titles, prompts, options and prior answers. Keep the IDs private if they identify real work.
+
+In JavaScript, pass the result of `triage` to `nextDecision(result)` for a single suggestion or `alternatives(result)` to browse independent starting points. To follow a time-limited schedule, use `nextDecision(result, { withinBudget: true })`. Recompute after an answer so the next choice reflects current dependencies.
+
 ## Explore the video example
 
 [Save the self-contained demo](https://github.com/2-38/human-attention-scheduler/raw/refs/heads/main/demo.html) and open it in a browser. If GitHub displays the source, [download the ZIP](https://github.com/2-38/human-attention-scheduler/archive/refs/heads/main.zip), extract it and open `demo.html`. The dashboard is in Japanese. The CLI and programmatic API use English.
